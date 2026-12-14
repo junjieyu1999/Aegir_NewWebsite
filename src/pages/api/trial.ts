@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { createClient } from "@supabase/supabase-js";
+import { isValidTrialDate } from "~/lib/trialDates";
 
 // Runs on Vercel as a serverless function; every other page is static.
 export const prerender = false;
@@ -52,6 +53,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     child_age: Number.parseInt(String(b.child_age), 10),
     swim_ability: clean(b.swim_ability, 20),
     preferred_pool: clean(b.preferred_pool, 20),
+    // A real upcoming trial date, or null when the parent picked "none of these suit me".
+    trial_date: isValidTrialDate(b.trial_date) ? b.trial_date : null,
     lang: b.lang === "zh" ? "zh" : "en",
     source_page: clean(b.source_page, 200) || null,
     consent: b.consent === true || b.consent === "true",
@@ -63,6 +66,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!Number.isInteger(row.child_age) || row.child_age < 3 || row.child_age > 25) errors.push("child_age");
   if (!SWIM.includes(row.swim_ability)) errors.push("swim_ability");
   if (!POOLS.includes(row.preferred_pool)) errors.push("preferred_pool");
+  if (row.trial_date === null && b.trial_date !== "other") errors.push("trial_date");
   if (!row.consent) errors.push("consent");
   if (errors.length) return json(400, { error: "invalid", fields: errors });
 

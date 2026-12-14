@@ -42,10 +42,19 @@ export const pools = [
   },
 ];
 
-// Add real trial dates here to emit Event schema on /free-trial/. Leave empty until dates are known.
-export const trialEvents: { poolSlug: string; start: string; end: string }[] = [
-  // { poolSlug: "bishan", start: "2027-01-08T19:00:00+08:00", end: "2027-01-08T21:00:00+08:00" },
-];
+// Free trial dates: the 2nd Tuesday and 4th Friday of every month (Singapore time).
+// Dates are worked out automatically from these rules. Edit the pool or time here,
+// add dates with no trial to `skip` (holidays, pool closures), and one-off trials to `extra`.
+export const trialSchedule = {
+  rules: [
+    // weekday: 0 = Sunday ... 2 = Tuesday ... 5 = Friday. nth: which one in the month.
+    // TODO: confirm the pool and time for trials (assumed Bishan, 7–9pm).
+    { weekday: 2, nth: 2, poolSlug: "bishan", start: "19:00", end: "21:00" },
+    { weekday: 5, nth: 4, poolSlug: "bishan", start: "19:00", end: "21:00" },
+  ],
+  skip: ["2026-12-25"] as string[], // "YYYY-MM-DD"
+  extra: [] as { date: string; poolSlug: string; start: string; end: string }[],
+};
 
 export const faqs = [
   {

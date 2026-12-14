@@ -1,20 +1,25 @@
 ---
+import { upcomingTrialDates, formatTrialDate, formatTimeRange } from "~/lib/trialDates";
+
 const { lang = "en" } = Astro.props;
 const zh = lang === "zh";
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 const T = zh
   ? {
-      parent: "家长姓名", wa: "WhatsApp 号码（例如 +6591234567）", child: "孩子姓名", age: "孩子年龄", swim: "游泳能力", pool: "首选泳池",
+      parent: "家长姓名", wa: "WhatsApp 号码（例如 +6591234567）", child: "孩子姓名", age: "孩子年龄", swim: "游泳能力", pool: "首选泳池", date: "体验课日期", other: "以上日期都不方便（我们会 WhatsApp 联系您）",
       s: ["还不会游泳", "正在学习", "游得自在", "游得很好"], p: ["碧山", "淡滨尼", "都可以"],
       consent: "我同意 Aegir 为安排体验课而联系我并保存这些资料。", go: "提交申请", sel: "请选择",
       err: "请完成标红的栏位。", wafmt: "请使用 +6591234567 格式。", fail: "提交失败，请稍后再试，或直接 WhatsApp 联系我们。", sending: "提交中…",
     }
   : {
-      parent: "Parent name", wa: "WhatsApp number (e.g. +6591234567)", child: "Child's name", age: "Child's age", swim: "Swimming ability", pool: "Preferred pool",
+      parent: "Parent name", wa: "WhatsApp number (e.g. +6591234567)", child: "Child's name", age: "Child's age", swim: "Swimming ability", pool: "Preferred pool", date: "Trial date", other: "None of these suit me (we'll WhatsApp you)",
       s: ["Not yet swimming", "Learning to swim", "Comfortable in water", "Strong swimmer"], p: ["Bishan", "Tampines", "Either"],
       consent: "I agree Aegir may contact me and store these details to arrange the trial.", go: "Request my free trial", sel: "Select",
       err: "Please complete the highlighted fields.", wafmt: "Please use the format +6591234567.", fail: "Something went wrong. Please try again, or WhatsApp us directly.", sending: "Sending…",
     };
+const zhPool: Record<string, string> = { bishan: "碧山游泳中心", tampines: "淡滨尼 Hub" };
+// Static site: build a few extra dates; the script below removes any that have passed.
+const trialDates = upcomingTrialDates(8);
 const thanks = zh ? "/zh/free-trial/thank-you/" : "/free-trial/thank-you/";
 ---
 
@@ -52,6 +57,16 @@ const thanks = zh ? "/zh/free-trial/thank-you/" : "/free-trial/thank-you/";
       <option value="either">{T.p[2]}</option>
     </select>
   </label>
+  <label>
+    {T.date}
+    <select name="trial_date" required data-trial-select>
+      <option value="">{T.sel}</option>
+      {trialDates.map((t) => (
+        <option value={t.date}>{formatTrialDate(t.date, zh ? "zh" : "en")}, {formatTimeRange(t.start, t.end, zh ? "zh" : "en")}, {zh ? zhPool[t.poolSlug] ?? t.poolName : t.poolName}</option>
+      ))}
+      <option value="other">{T.other}</option>
+    </select>
+  </label>
   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <input type="hidden" name="source_page" value="" />
   <input type="hidden" name="t" value="" />
@@ -70,6 +85,18 @@ const thanks = zh ? "/zh/free-trial/thank-you/" : "/free-trial/thank-you/";
     const btn = form.querySelector("button[type=submit]") as HTMLButtonElement;
     (form.elements.namedItem("source_page") as HTMLInputElement).value = location.pathname;
     (form.elements.namedItem("t") as HTMLInputElement).value = String(Date.now());
+
+    // Drop trial dates that have passed (Singapore time); keep the next 4.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const dateSel = form.querySelector<HTMLSelectElement>("select[data-trial-select]");
+    if (dateSel) {
+      let shown = 0;
+      [...dateSel.options].forEach((o) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(o.value)) return;
+        if (o.value < today || shown >= 4) o.remove();
+        else shown++;
+      });
+    }
 
     const normalise = (v: string) => {
       let s = v.replace(/[\s\-()]/g, "");
@@ -104,7 +131,7 @@ const thanks = zh ? "/zh/free-trial/thank-you/" : "/free-trial/thank-you/";
       try {
         const res = await fetch("/api/trial/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         if (!res.ok) throw new Error(String(res.status));
-        try { sessionStorage.setItem("aegir_lead", JSON.stringify({ lang: d.lang, pool: body.preferred_pool })); } catch {}
+        try { sessionStorage.setItem("aegir_lead", JSON.stringify({ lang: d.lang, pool: body.preferred_pool, trial_date: body.trial_date })); } catch {}
         location.href = d.thanks!;
       } catch {
         btn.disabled = false;
