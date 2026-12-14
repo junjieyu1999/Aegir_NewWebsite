@@ -1,0 +1,24 @@
+---
+import Base from "~/layouts/Base.astro";
+import { poolSchema } from "~/lib/schema";
+---
+
+<Base
+  title="Water Polo at Bishan Swimming Complex | Aegir"
+  description="Water polo training at Bishan Swimming Complex, Singapore. Address, schedule and how to get there. Book a free trial with Aegir."
+  path="/pools/bishan/"
+  crumbs={[{ name: "Bishan Swimming Complex" }]}
+  schema={[poolSchema("bishan")]}
+>
+<section class="hero hero-sm"><div class="wrap hero-in"><div>
+<h1>Water polo at Bishan Swimming Complex</h1>
+<p class="lead"><strong>Aegir trains Tuesday and Friday, 7–9pm at Bishan Swimming Complex.</strong> 1 Bishan Street 14, Singapore 579778.</p>
+<div class="actions"><a class="btn btn-lg" href="/free-trial/">Book a free trial</a></div></div><div class="photo" role="img" aria-label="Photo placeholder: Bishan Swimming Complex pool"><span><span class="todo">[TODO: photo — Bishan Swimming Complex pool]</span></span></div></div><svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c120-40 240-40 360 0s240 40 360 0 240-40 360 0 240 40 360 0v40H0z" fill="currentColor"/></svg></section>
+<section class="sec"><div class="wrap narrow">
+<h2>Address and schedule</h2><p>1 Bishan Street 14, Singapore 579778<br><strong>Tuesday and Friday, 7–9pm</strong> <span class="todo">[TODO: verify current schedule]</span></p>
+<h2>Map</h2><div class="map"><iframe title="Map of Bishan Swimming Complex" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=1%20Bishan%20Street%2014%2C%20Singapore%20579778&output=embed"></iframe><p class="muted">Map preview may not load in this sample. <span class="todo">[TODO: confirm embed + lat/long for schema]</span></p></div>
+<h2>Getting there</h2><p><span class="todo">[TODO: MRT/bus/parking directions for Bishan Swimming Complex]</span></p>
+<p><a href="/pools/tampines/">Tampines Hub pool page</a> · <a href="/kids-water-polo/">Kids classes</a> · <a href="/faq/">FAQ</a></p>
+</div></section>
+<section class="cta-band"><div class="wrap"><h2>Book a free trial at Bishan Swimming Complex</h2><a class="btn btn-lg btn-dark" href="/free-trial/">Book a free trial</a></div></section>
+</Base>

@@ -1,0 +1,41 @@
+---
+import Base from "~/layouts/Base.astro";
+import { coaches } from "~/data/site";
+---
+
+<Base
+  title="Water Polo Coaches in Singapore | Aegir"
+  description="Meet the Aegir water polo coaches in Singapore, including national-level and school-championship coaches and a CPR-AED lifesaving instructor."
+  path="/coaches/"
+  crumbs={[{ name: "Coaches" }]}
+>
+  <section class="sec">
+    <div class="wrap narrow">
+      <h1>Water polo coaches in Singapore</h1>
+      <p class="lead">
+        <strong>Aegir's coaching team includes current and former national-level players and school-championship coaches.</strong>
+        <span class="todo">[TODO: verify every line below against the current site; add photos and short bios]</span>
+      </p>
+      <div class="grid1">
+        {
+          coaches.map((c) => (
+            <article class="card">
+              <h2>{c.name}</h2>
+              <p>{c.role}</p>
+            </article>
+          ))
+        }
+      </div>
+      <p>
+        Questions about our coaches? <a href="/faq/">Read the FAQ</a> or
+        <a href="/free-trial/">book a free trial</a> and meet them at the pool.
+      </p>
+    </div>
+  </section>
+  <section class="cta-band">
+    <div class="wrap">
+      <h2>Meet the coaches at a free trial</h2>
+      <a class="btn btn-lg btn-dark" href="/free-trial/">Book a free trial</a>
+    </div>
+  </section>
+</Base>

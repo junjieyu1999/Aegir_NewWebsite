@@ -1,0 +1,33 @@
+---
+import Base from "~/layouts/Base.astro";
+import { SITE } from "~/data/site";
+---
+
+<Base
+  title="谢谢 | Aegir 水球俱乐部"
+  description="感谢你申请 Aegir 水球免费体验课，我们会尽快通过 WhatsApp 联系你。"
+  path="/zh/free-trial/thank-you/"
+  lang="zh"
+  crumbs={[{ name: "免费体验", href: "/zh/free-trial/" }, { name: "谢谢" }]}
+  noindex
+>
+  <section class="sec">
+    <div class="wrap narrow">
+      <h1>谢谢，我们已收到你的申请</h1>
+      <p class="lead"><strong>我们会尽快通过 WhatsApp 联系你，确认孩子的 2 小时免费体验课。</strong></p>
+      <ul class="ticks"><li>泳裤或泳衣</li><li>泳镜</li><li>开朗的笑容</li></ul>
+      <p>想更快得到回复？<a class="btn" href={SITE.whatsapp}>WhatsApp {SITE.phone}</a></p>
+      <p><a href="/zh/">返回首页</a></p>
+    </div>
+  </section>
+  <script is:inline>
+    try {
+      var lead = sessionStorage.getItem("aegir_lead");
+      if (lead && window.gtag) {
+        var d = JSON.parse(lead);
+        window.gtag("event", "generate_lead", { form_id: "free_trial", language: d.lang, preferred_pool: d.pool });
+        sessionStorage.removeItem("aegir_lead");
+      }
+    } catch (e) {}
+  </script>
+</Base>

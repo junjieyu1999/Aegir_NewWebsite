@@ -1,0 +1,40 @@
+---
+import Base from "~/layouts/Base.astro";
+import Achievements from "~/components/Achievements.astro";
+import { SITE } from "~/data/site";
+---
+
+<Base
+  title="About Aegir Water Polo Club Singapore"
+  description="Aegir Water Polo Club is a water polo academy in Singapore with beginner-friendly training for kids, teens and adults at Bishan and Tampines."
+  path="/about/"
+  crumbs={[{ name: "About" }]}
+>
+  <section class="sec">
+    <div class="wrap narrow">
+      <h1>About Aegir Water Polo Club</h1>
+      <p class="lead">
+        <strong>Aegir is a water polo academy in Singapore that welcomes beginners of all ages.</strong>
+        Our motto: {SITE.tagline}
+      </p>
+      <h2>Our story</h2>
+      <p><span class="todo">[TODO: club history, founding year and mission, written or approved by the founder]</span></p>
+      <h2>Where we train</h2>
+      <p>
+        We train at <a href="/pools/bishan/">Bishan Swimming Complex</a> and <a href="/pools/tampines/">Tampines Hub</a>. See the
+        <a href="/schedule-and-pricing/">schedule and fees</a>.
+      </p>
+      <h2>Key achievements</h2>
+      <p class="muted"><span class="todo">[TODO: verify against the current site]</span></p>
+      <Achievements />
+      <h2>Our coaches</h2>
+      <p><a href="/coaches/">Meet the coaching team →</a></p>
+    </div>
+  </section>
+  <section class="cta-band">
+    <div class="wrap">
+      <h2>Come and try it</h2>
+      <a class="btn btn-lg btn-dark" href="/free-trial/">Book a free trial</a>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,116 @@
+---
+const { lang = "en" } = Astro.props;
+const zh = lang === "zh";
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+const T = zh
+  ? {
+      parent: "家长姓名", wa: "WhatsApp 号码（例如 +6591234567）", child: "孩子姓名", age: "孩子年龄", swim: "游泳能力", pool: "首选泳池",
+      s: ["还不会游泳", "正在学习", "游得自在", "游得很好"], p: ["碧山", "淡滨尼", "都可以"],
+      consent: "我同意 Aegir 为安排体验课而联系我并保存这些资料。", go: "提交申请", sel: "请选择",
+      err: "请完成标红的栏位。", wafmt: "请使用 +6591234567 格式。", fail: "提交失败，请稍后再试，或直接 WhatsApp 联系我们。", sending: "提交中…",
+    }
+  : {
+      parent: "Parent name", wa: "WhatsApp number (e.g. +6591234567)", child: "Child's name", age: "Child's age", swim: "Swimming ability", pool: "Preferred pool",
+      s: ["Not yet swimming", "Learning to swim", "Comfortable in water", "Strong swimmer"], p: ["Bishan", "Tampines", "Either"],
+      consent: "I agree Aegir may contact me and store these details to arrange the trial.", go: "Request my free trial", sel: "Select",
+      err: "Please complete the highlighted fields.", wafmt: "Please use the format +6591234567.", fail: "Something went wrong. Please try again, or WhatsApp us directly.", sending: "Sending…",
+    };
+const thanks = zh ? "/zh/free-trial/thank-you/" : "/free-trial/thank-you/";
+---
+
+<form
+  class="form"
+  id="trial"
+  novalidate
+  data-lang={lang}
+  data-thanks={thanks}
+  data-err={T.err}
+  data-wafmt={T.wafmt}
+  data-fail={T.fail}
+  data-sending={T.sending}
+>
+  <label>{T.parent}<input name="parent_name" required maxlength="80" autocomplete="name" /></label>
+  <label>{T.wa}<input name="whatsapp" required inputmode="tel" placeholder="+65…" autocomplete="tel" /></label>
+  <label>{T.child}<input name="child_name" required maxlength="80" /></label>
+  <label>{T.age}<input name="child_age" type="number" min="3" max="25" required inputmode="numeric" /></label>
+  <label>
+    {T.swim}
+    <select name="swim_ability" required>
+      <option value="">{T.sel}</option>
+      <option value="not-yet">{T.s[0]}</option>
+      <option value="learning">{T.s[1]}</option>
+      <option value="comfortable">{T.s[2]}</option>
+      <option value="strong">{T.s[3]}</option>
+    </select>
+  </label>
+  <label>
+    {T.pool}
+    <select name="preferred_pool" required>
+      <option value="">{T.sel}</option>
+      <option value="bishan">{T.p[0]}</option>
+      <option value="tampines">{T.p[1]}</option>
+      <option value="either">{T.p[2]}</option>
+    </select>
+  </label>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <input type="hidden" name="source_page" value="" />
+  <input type="hidden" name="t" value="" />
+  <label class="check"><input type="checkbox" name="consent" required /> <span>{T.consent}</span></label>
+  {siteKey && <div class="cf-turnstile" data-sitekey={siteKey}></div>}
+  <button class="btn btn-lg" type="submit">{T.go}</button>
+  <p class="form-msg" role="status"></p>
+</form>
+{siteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+
+<script>
+  const form = document.getElementById("trial") as HTMLFormElement | null;
+  if (form) {
+    const d = form.dataset;
+    const msg = form.querySelector(".form-msg") as HTMLElement;
+    const btn = form.querySelector("button[type=submit]") as HTMLButtonElement;
+    (form.elements.namedItem("source_page") as HTMLInputElement).value = location.pathname;
+    (form.elements.namedItem("t") as HTMLInputElement).value = String(Date.now());
+
+    const normalise = (v: string) => {
+      let s = v.replace(/[\s\-()]/g, "");
+      if (/^[3689]\d{7}$/.test(s)) s = "+65" + s; // bare Singapore number
+      if (/^65\d{8}$/.test(s)) s = "+" + s;
+      return s;
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.className = "form-msg";
+      const wa = form.elements.namedItem("whatsapp") as HTMLInputElement;
+      wa.value = normalise(wa.value);
+      let bad: HTMLElement | null = null;
+      form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select").forEach((el) => {
+        if (el.classList.contains("hp") || el.type === "hidden" || !el.name) return;
+        const ok = el.checkValidity() && (el.name !== "whatsapp" || /^\+[0-9]{8,15}$/.test(el.value));
+        el.setAttribute("aria-invalid", ok ? "false" : "true");
+        if (!ok && !bad) bad = el;
+      });
+      if (bad) {
+        msg.className = "form-msg err";
+        msg.textContent = (bad as HTMLInputElement).name === "whatsapp" ? d.wafmt! : d.err!;
+        (bad as HTMLElement).focus();
+        return;
+      }
+      btn.disabled = true;
+      msg.textContent = d.sending!;
+      const body = Object.fromEntries(new FormData(form).entries());
+      body.consent = "true";
+      body.lang = d.lang!;
+      try {
+        const res = await fetch("/api/trial/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error(String(res.status));
+        try { sessionStorage.setItem("aegir_lead", JSON.stringify({ lang: d.lang, pool: body.preferred_pool })); } catch {}
+        location.href = d.thanks!;
+      } catch {
+        btn.disabled = false;
+        msg.className = "form-msg err";
+        msg.textContent = d.fail!;
+      }
+    });
+  }
+</script>

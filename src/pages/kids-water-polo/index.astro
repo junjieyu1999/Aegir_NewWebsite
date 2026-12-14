@@ -1,0 +1,36 @@
+---
+import Base from "~/layouts/Base.astro";
+import FaqList from "~/components/FaqList.astro";
+import { faqSchema } from "~/lib/schema";
+---
+
+<Base
+  title="Water Polo Classes for Kids 7-12 in Singapore | Aegir"
+  description="Beginner water polo classes for kids aged 7-12 in Singapore at Bishan and Tampines. No experience needed. Book a free 2-hour trial with Aegir."
+  path="/kids-water-polo/"
+  crumbs={[{ name: "Kids 7–12" }]}
+  schema={[faqSchema(99)]}
+>
+<section class="hero hero-sm"><div class="wrap hero-in"><div>
+<h1>Water polo classes for kids 7–12 in Singapore</h1>
+<p class="lead"><strong>Aegir welcomes complete beginners aged 7–12 at Bishan and Tampines.</strong> Your child starts with a free 2-hour trial where coaches check age, swimming ability and ball awareness, then places them in the right group.</p>
+<div class="actions"><a class="btn btn-lg" href="/free-trial/">Book a free trial</a><a class="btn btn-ghost btn-lg" href="https://wa.me/6598712532">WhatsApp us</a></div></div><div class="photo" role="img" aria-label="Photo placeholder: kids learning to pass and shoot"><span><span class="todo">[TODO: photo — kids learning to pass and shoot]</span></span></div></div><svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c120-40 240-40 360 0s240 40 360 0 240-40 360 0 240 40 360 0v40H0z" fill="currentColor"/></svg></section>
+
+<section class="sec"><div class="wrap narrow">
+<h2>What to expect in the first class</h2>
+<p>The free trial is a 2-hour training session. Coaches watch how your child moves in the water and handles a ball, then guide them through the session at their level.</p>
+<p><span class="todo">[TODO: describe a typical session: warm-up, skills, small games — coach to supply]</span></p>
+<h2>Is it safe?</h2>
+<p><strong>Safety comes first in every session.</strong> Read more in <a href="/blog/is-water-polo-safe-for-kids/">Is water polo safe for kids?</a></p>
+<p><span class="todo">[TODO: coach qualifications, ratio of coaches to kids, first-aid/lifeguard details]</span></p>
+<h2>Does my child need to swim well?</h2>
+<p><strong>You don't need a strong swimmer to book the trial.</strong> The coaches assess swimming ability in the session. <span class="todo">[TODO: state minimum swimming standard for weekly classes]</span></p>
+<h2>Where and when</h2>
+<div class="grid2"><article class="card"><h3>Bishan Swimming Complex</h3><p>1 Bishan Street 14, Singapore 579778</p><p><strong>Tuesday and Friday, 7–9pm</strong> <span class="muted"><span class="todo">[TODO: verify against current site]</span></span></p><p><a class="more" href="/pools/bishan/">Pool details and map →</a></p></article><article class="card"><h3>Tampines Hub</h3><p>1 Tampines Walk, Singapore 528523</p><p><strong>Sunday, 12–2pm</strong> <span class="muted"><span class="todo">[TODO: verify against current site]</span></span></p><p><a class="more" href="/pools/tampines/">Pool details and map →</a></p></article></div>
+<h2>Fees for children</h2>
+<p>Under-16 membership is <strong>$200 a month</strong>, with lower quarterly rates. New members pay an $80 registration fee (includes 2 tees) and a $100 deposit. <a href="/schedule-and-pricing/">See every fee and the footnotes</a>.</p>
+<h2>Kids' questions answered</h2><FaqList n={99} />
+<p>Not sure where to start? Compare <a href="/blog/flippa-ball-vs-water-polo/">Flippa Ball and water polo</a>, or see the <a href="/teens-water-polo/">teen pathway</a> your child can grow into.</p>
+</div></section>
+<section class="cta-band"><div class="wrap"><h2>Book your child's free trial</h2><p>2 hours. Bring swim trunks, goggles and a bright personality.</p><a class="btn btn-lg btn-dark" href="/free-trial/">Book a free trial</a></div></section>
+</Base>

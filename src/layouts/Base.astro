@@ -1,0 +1,147 @@
+---
+import "~/styles/global.css";
+import { SITE, navEn, navZh } from "~/data/site";
+import { clubSchema, breadcrumbSchema } from "~/lib/schema";
+
+interface Props {
+  title: string; // keep under 60 characters
+  description: string; // about 150 characters
+  path: string; // e.g. "/kids-water-polo/"
+  lang?: "en" | "zh";
+  alt?: string; // path of the other-language version, if one exists
+  crumbs?: { name: string; href?: string }[]; // inner pages: breadcrumb trail after Home
+  schema?: object[];
+  noindex?: boolean;
+}
+const { title, description, path, lang = "en", alt, crumbs = [], schema = [], noindex = false } = Astro.props;
+
+const allowIndexing = import.meta.env.PUBLIC_ALLOW_INDEXING === "true";
+const robots = allowIndexing && !noindex ? "index,follow" : "noindex,nofollow";
+const canonical = SITE.url + path;
+const ga4 = import.meta.env.PUBLIC_GA4_ID;
+const zh = lang === "zh";
+const nav = zh ? navZh : navEn;
+const homePath = zh ? "/zh/" : "/";
+const homeName = zh ? "首页" : "Home";
+const trialPath = zh ? "/zh/free-trial/" : "/free-trial/";
+const toggleHref = alt ?? (zh ? "/" : "/zh/");
+const toggleLabel = zh ? "English" : "中文";
+const t = zh
+  ? { cta: "预约免费体验", ctaShort: "免费体验", skip: "跳到主要内容", explore: "浏览", contact: "联系我们", priv: "隐私政策" }
+  : { cta: "Book a free trial", ctaShort: "Free trial", skip: "Skip to content", explore: "Explore", contact: "Contact", priv: "Privacy policy" };
+
+const trail = crumbs.length ? [{ name: homeName, href: homePath }, ...crumbs] : [];
+const graph = [clubSchema(), ...(trail.length ? [breadcrumbSchema(trail, path)] : []), ...schema];
+const ld = { "@context": "https://schema.org", "@graph": graph };
+const ogImage = `${SITE.url}/og-default.png`;
+---
+
+<!doctype html>
+<html lang={zh ? "zh-Hans" : "en-SG"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    {alt && <link rel="alternate" hreflang={zh ? "zh-Hans" : "en-SG"} href={canonical} />}
+    {alt && <link rel="alternate" hreflang={zh ? "en-SG" : "zh-Hans"} href={SITE.url + alt} />}
+    {alt && <link rel="alternate" hreflang="x-default" href={SITE.url + (zh ? alt : path)} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={zh ? "zh_CN" : "en_SG"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    {
+      ga4 && (
+        <>
+          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} />
+          <script is:inline define:vars={{ ga4 }}>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            window.gtag = gtag;
+            gtag('js', new Date());
+            gtag('config', ga4);
+          </script>
+        </>
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <header class="hdr">
+      <div class="wrap hdr-in">
+        <a class="brand" href={homePath} aria-label={SITE.name}>
+          <img src="/logo.svg" width="34" height="34" alt="" />
+          <span>AEGIR<small>Water Polo Club</small></span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+        </nav>
+        <div class="hdr-r">
+          <a class="lang" href={toggleHref} hreflang={zh ? "en-SG" : "zh-Hans"}>{toggleLabel}</a>
+          <a class="btn btn-sm" href={trialPath} data-cta="header">{t.cta}</a>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      {
+        trail.length > 0 && (
+          <nav class="crumbs" aria-label="Breadcrumb">
+            {trail.map((c, i) => (
+              <>
+                {i > 0 && <span aria-hidden="true"> › </span>}
+                {c.href && i < trail.length - 1 ? <a href={c.href}>{c.name}</a> : <span>{c.name}</span>}
+              </>
+            ))}
+          </nav>
+        )
+      }
+      <slot />
+    </main>
+    <footer class="ftr">
+      <div class="wrap ftr-in">
+        <div>
+          <strong>{SITE.name}</strong>
+          <p>
+            Bishan Swimming Complex, 1 Bishan Street 14, Singapore 579778<br />
+            Tampines Hub, 1 Tampines Walk, Singapore 528523
+          </p>
+        </div>
+        <div>
+          <strong>{t.contact}</strong>
+          <p>WhatsApp <a href={SITE.whatsapp}>{SITE.phone}</a><br /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+          <p class="soc">
+            <a href={SITE.social.facebook}>Facebook</a> · <a href={SITE.social.instagram}>Instagram</a> · <a href={SITE.social.tiktok}>TikTok</a>
+          </p>
+        </div>
+        <div>
+          <strong>{t.explore}</strong>
+          <p>{nav.map(([href, label]) => <a href={href}>{label}</a>)}</p>
+          <p><a href="/privacy/">{t.priv}</a></p>
+        </div>
+      </div>
+      <p class="copy">© {new Date().getFullYear()} {SITE.name}</p>
+    </footer>
+    <div class="sticky">
+      <a class="btn" href={trialPath} data-cta="sticky">{t.ctaShort}</a>
+      <a class="btn btn-ghost" href={SITE.whatsapp} data-cta="whatsapp">WhatsApp</a>
+    </div>
+    <script>
+      // Track WhatsApp clicks as a GA4 event (no-op if GA4 isn't configured).
+      document.addEventListener("click", (e) => {
+        const a = (e.target as HTMLElement).closest("a[href^='https://wa.me/']");
+        if (a && (window as any).gtag) (window as any).gtag("event", "whatsapp_click", { link_url: (a as HTMLAnchorElement).href });
+      });
+    </script>
+  </body>
+</html>

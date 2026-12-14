@@ -1,0 +1,17 @@
+---
+import { testimonials } from "~/data/site";
+const { lang = "en" } = Astro.props;
+---
+
+<div class="grid3 testi">
+  {
+    testimonials.map((r) => (
+      <figure class="card">
+        <blockquote>“{r.text}”</blockquote>
+        <figcaption>
+          {r.name} <span class="muted">· {lang === "zh" ? "Google 评价" : "Google review"}</span>
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>

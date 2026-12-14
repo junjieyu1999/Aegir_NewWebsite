@@ -1,0 +1,30 @@
+---
+import Base from "~/layouts/Base.astro";
+
+export function getStaticPaths() {
+  const files = import.meta.glob("../../content/blog/*.md", { eager: true }) as Record<string, any>;
+  return Object.entries(files).map(([file, mod]) => ({
+    params: { slug: file.split("/").pop()!.replace(/\.md$/, "") },
+    props: { post: mod },
+  }));
+}
+const { post } = Astro.props;
+const { title, seoTitle, description } = post.frontmatter;
+const { Content } = post;
+const { slug } = Astro.params;
+---
+
+<Base
+  title={seoTitle ?? `${title} | Aegir`}
+  description={description}
+  path={`/blog/${slug}/`}
+  crumbs={[{ name: "Blog", href: "/blog/" }, { name: title }]}
+>
+  <article class="sec">
+    <div class="wrap narrow prose">
+      <h1>{title}</h1>
+      <Content />
+      <p><a class="btn" href="/free-trial/">Book a free trial</a></p>
+    </div>
+  </article>
+</Base>

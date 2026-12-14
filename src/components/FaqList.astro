@@ -1,0 +1,16 @@
+---
+import { faqs } from "~/data/site";
+const { n = faqs.length } = Astro.props;
+---
+
+<div class="faq">
+  {
+    faqs.slice(0, n).map((f) => (
+      <details>
+        <summary>{f.q}</summary>
+        <p><strong>{f.a}</strong></p>
+        {f.more && <p set:html={f.more} />}
+      </details>
+    ))
+  }
+</div>

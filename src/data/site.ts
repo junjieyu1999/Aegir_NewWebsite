@@ -1,0 +1,123 @@
+// Single source of truth for NAP (name, address, phone), pools, fees, FAQs and testimonials.
+// Edit here and every page, the footer and the JSON-LD update together.
+
+export const SITE = {
+  name: "Aegir Water Polo Club",
+  url: (import.meta.env.PUBLIC_SITE_URL || "https://aegirwaterpolo.com").replace(/\/$/, ""),
+  phone: "+65 9871 2532",
+  phoneE164: "+6598712532",
+  email: "aegirpolo@gmail.com",
+  whatsapp: "https://wa.me/6598712532",
+  social: {
+    facebook: "https://www.facebook.com/aegirpolo/",
+    instagram: "https://www.instagram.com/aegir_waterpolo",
+    tiktok: "https://www.tiktok.com/@aegirwaterpolo",
+  },
+  tagline: "Stronger Together, Unstoppable in the Water!",
+};
+
+export const pools = [
+  {
+    slug: "bishan",
+    name: "Bishan Swimming Complex",
+    street: "1 Bishan Street 14",
+    postal: "579778",
+    days: ["Tuesday", "Friday"],
+    opens: "19:00",
+    closes: "21:00",
+    when: "Tuesday and Friday, 7–9pm",
+    // TODO: verify and fill in. Schema omits geo until both values are set.
+    geo: null as null | { lat: number; lng: number },
+  },
+  {
+    slug: "tampines",
+    name: "Tampines Hub",
+    street: "1 Tampines Walk",
+    postal: "528523",
+    days: ["Sunday"],
+    opens: "12:00",
+    closes: "14:00",
+    when: "Sunday, 12–2pm",
+    geo: null as null | { lat: number; lng: number },
+  },
+];
+
+// Add real trial dates here to emit Event schema on /free-trial/. Leave empty until dates are known.
+export const trialEvents: { poolSlug: string; start: string; end: string }[] = [
+  // { poolSlug: "bishan", start: "2027-01-08T19:00:00+08:00", end: "2027-01-08T21:00:00+08:00" },
+];
+
+export const faqs = [
+  {
+    q: "Is water polo safe for kids?",
+    a: "Water polo is a contact team sport played in water, so coaches teach safe habits before any game play.",
+    more: `<span class="todo">[TODO: supply safety policy, coach-to-child ratio and lifeguard/first-aid details]</span>`,
+  },
+  {
+    q: "Does my child need to be a strong swimmer?",
+    a: "Not to book a trial. In the free trial, coaches assess your child's age, swimming ability and ball awareness, then place them in the right group.",
+    more: `<span class="todo">[TODO: state the minimum swimming requirement for joining weekly classes]</span>`,
+  },
+  {
+    q: "What age can my child start?",
+    a: "Aegir has groups for children under 16, for ages 16–20, and for masters and ex-players. Younger children start in the under-16 group.",
+    more: `<span class="todo">[TODO: confirm youngest age accepted]</span>`,
+  },
+  {
+    q: "How much does it cost?",
+    a: "The free trial costs nothing. After that, the under-16 group is $200 a month, with cheaper quarterly rates, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
+    more: `See the full breakdown on the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
+  },
+  {
+    q: "What should we bring to the trial?",
+    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 2-hour training session.",
+    more: "",
+  },
+];
+
+export const testimonials = [
+  {
+    name: "Chean Hong Ooi",
+    text: "This water polo club? Oh, it's totally more like a family than just a club. My two boys have been part of it for a bit now. And get this: they don't just teach the kids water polo; they also really focus on helping them pick up awesome life values and become good people.",
+  },
+  {
+    name: "Leonard Ong",
+    text: "My 3 boys trained in Aegir. One of the best water polo clubs in Singapore. Very hands on coaches. Focus on camaraderie, resilience and grit! Highly recommend!",
+  },
+  {
+    name: "Lindsey Lim",
+    text: "Although my 9 year old son has only been with this club for about two months, the impact it’s had on him has been amazing. He has completely fallen in love with water polo, and that’s a huge credit to the coaches and the positive environment they have created. He genuinely looks forward to every training session and, if it were up to him, he wouldn’t miss one—even when he’s feeling under the weather! The coaches are encouraging, dedicated, and clearly passionate about helping every child improve while making training enjoyable. It’s wonderful to see not only his skills developing but also his confidence, discipline, and enthusiasm growing week by week. As a parent, there’s nothing more rewarding than seeing your child so excited about a sport. If you’re thinking about introducing your child to water polo, I highly recommend giving this club a try. We’re so glad we did!",
+  },
+];
+
+// Copied from the current site. VERIFY every line against the live site before launch.
+export const coaches = [
+  { name: "Yu Lei", role: "Founder; women's national team coach" },
+  { name: "Toh Yida", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025)" },
+  { name: "Yu Junjie", role: "NROC water polo coach; former national team player; Raffles Institution coach (A Division champion, 2025)" },
+  { name: "Skyler Wang", role: "NROC water polo coach; former youth national team player" },
+  { name: "Derek Tan", role: "NROC water polo and swimming coach; ACSI coach (C Division champion, 2025)" },
+  { name: "Ben Peh", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025); Team Manager" },
+  { name: "Keng Thiam", role: "Lifesaving instructor, CPR-AED" },
+];
+
+export const achievements = [
+  { year: 2026, items: ["ActiveSG Beach Water Polo U14: gold", "Schools Water Polo League (Open): gold", "ActiveSG Beach Water Polo U12: silver"] },
+  { year: 2025, items: ["ActiveSG League (U15): silver", "Pesta Sukan (Masters): gold", "World Aquatics Masters (35+): gold"] },
+  { year: 2024, items: ["Pesta Sukan (Men's Masters): gold", "Pesta Sukan (U16): silver", "Milo Cup (U16): silver and bronze"] },
+  { year: 2023, items: ["Pesta Sukan (U16): gold", "ActiveSG League (U14): silver", "SWP National League (Open): 3rd place"] },
+];
+
+export const navEn: [string, string][] = [
+  ["/", "Home"],
+  ["/kids-water-polo/", "Kids 7–12"],
+  ["/teens-water-polo/", "Teens 13–16"],
+  ["/schedule-and-pricing/", "Schedule & pricing"],
+  ["/coaches/", "Coaches"],
+  ["/faq/", "FAQ"],
+];
+export const navZh: [string, string][] = [
+  ["/zh/", "首页"],
+  ["/zh/free-trial/", "免费体验"],
+  ["/zh/schedule-and-pricing/", "时间表与收费"],
+];

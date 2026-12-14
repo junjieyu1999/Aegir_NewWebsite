@@ -1,0 +1,14 @@
+---
+import { achievements } from "~/data/site";
+---
+
+<div class="grid2">
+  {
+    achievements.map((a) => (
+      <div class="card">
+        <h3>{a.year}</h3>
+        <ul>{a.items.map((i) => <li>{i}</li>)}</ul>
+      </div>
+    ))
+  }
+</div>
