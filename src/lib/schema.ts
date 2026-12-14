@@ -18,9 +18,9 @@ const poolPlace = (p: (typeof pools)[number]) => ({
     addressCountry: "SG",
   },
   ...(p.geo ? { geo: { "@type": "GeoCoordinates", latitude: p.geo.lat, longitude: p.geo.lng } } : {}),
-  openingHoursSpecification: [
-    { "@type": "OpeningHoursSpecification", dayOfWeek: p.days, opens: p.opens, closes: p.closes },
-  ],
+  ...(p.days.length && p.opens && p.closes
+    ? { openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: p.days, opens: p.opens, closes: p.closes }] }
+    : {}),
 });
 
 export const clubSchema = () => ({

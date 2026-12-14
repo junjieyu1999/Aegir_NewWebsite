@@ -1,10 +1,10 @@
 ---
 title: "Water polo for beginners: what to expect in the first class"
 seoTitle: "Water Polo for Beginners: First Class Guide | Aegir"
-description: "What to expect in your child's first water polo class in Singapore: the free 2-hour trial, what to bring and how coaches place new players."
+description: "What to expect in your child's first water polo class in Singapore: the free 1-hour trial, what to bring and how coaches place new players."
 ---
 
-**Your child's first water polo class at Aegir is a free 2-hour trial session, and no experience is needed.** Coaches use it to see how your child moves in the water, then place them in the right group.
+**Your child's first water polo class at Aegir is a free 1-hour trial session, and no experience is needed.** Coaches use it to see how your child moves in the water, then place them in the right group.
 
 ## What to bring
 
@@ -12,7 +12,7 @@ Bring swim trunks (or a swimsuit), goggles and a bright personality. That's all 
 
 ## What the coaches look at
 
-During the trial, coaches assess three things: your child's age, their swimming ability, and their ball awareness. This is not a test. It simply helps the coaches choose a group where your child will be challenged but comfortable.
+During the trial, coaches test three things: your child's swimming, their ball skills, and their general ball sense. This is not a test. It simply helps the coaches choose a group where your child will be challenged but comfortable.
 
 ## What happens in the session
 

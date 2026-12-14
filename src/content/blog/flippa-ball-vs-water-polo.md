@@ -14,8 +14,8 @@ description: "Flippa Ball vs water polo for children in Singapore: how they diff
 
 - **New to the water or nervous:** start by building comfort and swimming skills, then try a ball game.
 - **Comfortable in water and enjoys ball games:** try a [free water polo trial](/free-trial/).
-- **Not sure:** the free 2-hour trial lets coaches assess age, swimming ability and ball awareness and suggest a group.
+- **Not sure:** the free 1-hour trial lets coaches test swimming, ball skills and general ball sense and suggest a group.
 
 ## Next steps
 
-See our [kids 7–12 classes](/kids-water-polo/), the [FAQ](/faq/), or [book a free trial](/free-trial/).
+See our [U12 classes](/kids-water-polo/), the [FAQ](/faq/), or [book a free trial](/free-trial/).

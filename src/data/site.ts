@@ -34,10 +34,11 @@ export const pools = [
     name: "Tampines Hub",
     street: "1 Tampines Walk",
     postal: "528523",
-    days: ["Sunday"],
-    opens: "12:00",
-    closes: "14:00",
-    when: "Sunday, 12–2pm",
+    // TODO: confirm if and when Aegir trains here. Schema skips opening hours while days is empty.
+    days: [] as string[],
+    opens: "",
+    closes: "",
+    when: "",
     geo: null as null | { lat: number; lng: number },
   },
 ];
@@ -48,9 +49,9 @@ export const pools = [
 export const trialSchedule = {
   rules: [
     // weekday: 0 = Sunday ... 2 = Tuesday ... 5 = Friday. nth: which one in the month.
-    // TODO: confirm the pool and time for trials (assumed Bishan, 7–9pm).
-    { weekday: 2, nth: 2, poolSlug: "bishan", start: "19:00", end: "21:00" },
-    { weekday: 5, nth: 4, poolSlug: "bishan", start: "19:00", end: "21:00" },
+    // TODO: confirm the pool and start time for the 1-hour trials (assumed Bishan, 7–8pm).
+    { weekday: 2, nth: 2, poolSlug: "bishan", start: "19:00", end: "20:00" },
+    { weekday: 5, nth: 4, poolSlug: "bishan", start: "19:00", end: "20:00" },
   ],
   skip: ["2026-12-25"] as string[], // "YYYY-MM-DD"
   extra: [] as { date: string; poolSlug: string; start: string; end: string }[],
@@ -64,22 +65,22 @@ export const faqs = [
   },
   {
     q: "Does my child need to be a strong swimmer?",
-    a: "Not to book a trial. In the free trial, coaches assess your child's age, swimming ability and ball awareness, then place them in the right group.",
+    a: "Not to book a trial. In the free 1-hour trial, coaches test your child's swimming, ball skills and general ball sense, then place them in the right group.",
     more: `<span class="todo">[TODO: state the minimum swimming requirement for joining weekly classes]</span>`,
   },
   {
     q: "What age can my child start?",
-    a: "Aegir has groups for children under 16, for ages 16–20, and for masters and ex-players. Younger children start in the under-16 group.",
+    a: "Aegir has U10, U12, U14 and U16 groups for children, a U21 group, and a masters group for adults and ex-players.",
     more: `<span class="todo">[TODO: confirm youngest age accepted]</span>`,
   },
   {
     q: "How much does it cost?",
-    a: "The free trial costs nothing. After that, the under-16 group is $200 a month, with cheaper quarterly rates, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
+    a: "The free trial costs nothing. After that, U10 to U16 is $200 a month or $550 a quarter ($450 for the 4th quarter), U21 is $150 a month or $400 a quarter, and masters is $60 a month, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
     more: `See the full breakdown on the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
   },
   {
     q: "What should we bring to the trial?",
-    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 2-hour training session.",
+    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 1-hour session on the 2nd Tuesday or 4th Friday of the month.",
     more: "",
   },
 ];
@@ -101,13 +102,13 @@ export const testimonials = [
 
 // Copied from the current site. VERIFY every line against the live site before launch.
 export const coaches = [
-  { name: "Yu Lei", role: "Founder; women's national team coach" },
-  { name: "Toh Yida", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025)" },
-  { name: "Yu Junjie", role: "NROC water polo coach; former national team player; Raffles Institution coach (A Division champion, 2025)" },
-  { name: "Skyler Wang", role: "NROC water polo coach; former youth national team player" },
-  { name: "Derek Tan", role: "NROC water polo and swimming coach; ACSI coach (C Division champion, 2025)" },
-  { name: "Ben Peh", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025); Team Manager" },
-  { name: "Keng Thiam", role: "Lifesaving instructor, CPR-AED" },
+  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", role: "Founder; women's national team coach" },
+  { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025)" },
+  { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", role: "NROC water polo coach; former national team player; Raffles Institution coach (A Division champion, 2025)" },
+  { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", role: "NROC water polo coach; former youth national team player" },
+  { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", role: "NROC water polo and swimming coach; ACSI coach (C Division champion, 2025)" },
+  { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025); Team Manager" },
+  { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", role: "Lifesaving instructor, CPR-AED" },
 ];
 
 export const achievements = [
@@ -119,8 +120,8 @@ export const achievements = [
 
 export const navEn: [string, string][] = [
   ["/", "Home"],
-  ["/kids-water-polo/", "Kids 7–12"],
-  ["/teens-water-polo/", "Teens 13–16"],
+  ["/kids-water-polo/", "U12"],
+  ["/teens-water-polo/", "U16"],
   ["/schedule-and-pricing/", "Schedule & pricing"],
   ["/coaches/", "Coaches"],
   ["/faq/", "FAQ"],
