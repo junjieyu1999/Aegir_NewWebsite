@@ -20,7 +20,7 @@
 17. **Chinese copy review** by a native speaker, and the remaining Chinese pages (only Home, Free trial, Pricing exist).
 
 **Technical**
-18. **Schedule**: training is Tuesday, Friday and Saturday. Add the Saturday pool and time, confirm Tuesday/Friday 7–9pm at Bishan, and say if and when Tampines is used. Add the extra day when it is set.
+18. **Schedule**: training is Tuesday and Friday 7–9pm (Bishan) and Sunday 12–2pm (Tampines). Add the extra day when it is set.
 19. **Map coordinates** (lat/lng) for both pools in `src/data/site.ts` (`geo`), so they appear in schema.
 20. **Supabase** project URL and service-role key; **GA4** ID; optional **Turnstile** keys.
 21. **Domain / DNS** access for `aegirwaterpolo.com`.

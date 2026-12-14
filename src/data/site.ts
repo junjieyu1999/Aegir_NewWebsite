@@ -34,11 +34,10 @@ export const pools = [
     name: "Tampines Hub",
     street: "1 Tampines Walk",
     postal: "528523",
-    // TODO: confirm if and when Aegir trains here. Schema skips opening hours while days is empty.
-    days: [] as string[],
-    opens: "",
-    closes: "",
-    when: "",
+    days: ["Sunday"] as string[],
+    opens: "12:00",
+    closes: "14:00",
+    when: "Sunday, 12–2pm",
     geo: null as null | { lat: number; lng: number },
   },
 ];
