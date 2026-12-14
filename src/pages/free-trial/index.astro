@@ -1,6 +1,7 @@
 ---
 import Base from "~/layouts/Base.astro";
 import TrialForm from "~/components/TrialForm.astro";
+import TrialDates from "~/components/TrialDates.astro";
 import { eventSchemas } from "~/lib/schema";
 ---
 
@@ -15,6 +16,7 @@ import { eventSchemas } from "~/lib/schema";
 <section class="sec"><div class="wrap grid-form"><div>
 <h1>Book a free water polo trial</h1>
 <p class="lead"><strong>The trial is a free 2-hour training session at Bishan or Tampines.</strong> Coaches assess your child's age, swimming ability and ball awareness so they can join the right group.</p>
+<h2>Next trial dates</h2><p>Trials run on the 2nd Tuesday and 4th Friday of each month.</p><TrialDates lang="en" />
 <h2>What to bring</h2><ul class="ticks"><li>Swim trunks or swimsuit</li><li>Goggles</li><li>A bright personality</li></ul>
 <h2>What happens next</h2><ol class="steps">
 <li><span>1</span><div><h3>Book a free trial</h3><p>Fill in the short form or message us on WhatsApp. We reply to confirm your child's session.</p></div></li>

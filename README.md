@@ -49,7 +49,7 @@ git push -u origin main
 | Page title and meta description | The `title=` and `description=` props at the top of each page |
 | Blog articles | `src/content/blog/*.md` (add a file to add an article; add a link on `src/pages/blog/index.astro`) |
 | Fees | `src/pages/schedule-and-pricing/index.astro` and `public/llms.txt` |
-| Trial event dates (adds Event schema) | `trialEvents` in `src/data/site.ts` |
+| Free trial dates (2nd Tuesday and 4th Friday; also feeds the form and Event schema) | `trialSchedule` in `src/data/site.ts` (pool, time, dates to skip, one-off extra dates) |
 | Colours, fonts, layout | `src/styles/global.css` (CSS variables at the top) |
 | Header, footer, SEO tags, JSON-LD | `src/layouts/Base.astro` and `src/lib/schema.ts` |
 | Logo | Replace `public/logo.svg` (and `public/favicon.svg`) with your real logo |

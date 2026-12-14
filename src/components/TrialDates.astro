@@ -1,0 +1,36 @@
+---
+// Next free trial dates. The site is static, so a few extra dates are built in
+// and the script hides any that have passed (Singapore time).
+import { upcomingTrialDates, formatTrialDate, formatTimeRange } from "~/lib/trialDates";
+
+interface Props { lang?: "en" | "zh"; count?: number }
+const { lang = "en", count = 4 } = Astro.props;
+const zh = lang === "zh";
+const zhPool: Record<string, string> = { bishan: "碧山游泳中心", tampines: "淡滨尼 Hub" };
+const dates = upcomingTrialDates(count + 4);
+const none = zh ? "新的日期即将公布，请通过 WhatsApp 联系我们。" : "New dates coming soon. WhatsApp us to ask.";
+
+---
+<ul class="ticks trial-dates" data-trial-dates data-count={count}>
+  {dates.map((d) => (
+    <li data-date={d.date}>
+      <strong>{formatTrialDate(d.date, lang)}</strong>, {formatTimeRange(d.start, d.end, lang)}, {zh ? zhPool[d.poolSlug] ?? d.poolName : d.poolName}
+    </li>
+  ))}
+</ul>
+<p class="muted" data-trial-none hidden>{none}</p>
+
+<script>
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Singapore", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  document.querySelectorAll<HTMLElement>("[data-trial-dates]").forEach((list) => {
+    const max = Number(list.dataset.count || 4);
+    let shown = 0;
+    list.querySelectorAll<HTMLElement>("li[data-date]").forEach((li) => {
+      const keep = (li.dataset.date ?? "") >= today && shown < max;
+      li.hidden = !keep;
+      if (keep) shown++;
+    });
+    const none = list.nextElementSibling as HTMLElement | null;
+    if (none?.hasAttribute("data-trial-none")) none.hidden = shown > 0;
+  });
+</script>

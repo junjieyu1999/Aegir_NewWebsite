@@ -15,7 +15,7 @@
 12. **Flippa Ball** facts for the comparison article (what it is in Singapore, who runs it, ages).
 13. **Privacy policy** (PDPA) text.
 14. **Revised fee poster**: confirm final quarterly figures for under-16 and 16–20 (the site currently shows $550 / $450* for under 16 and $400 for 16–20).
-15. **Trial dates**: add to `trialEvents` in `src/data/site.ts` to enable Event schema.
+15. **Trial dates**: now automatic (2nd Tuesday and 4th Friday). Confirm the pool and time in `trialSchedule` in `src/data/site.ts`, and add public holidays or pool closures to its `skip` list.
 16. **Google reviews link** (for the "what parents say" section) and any more reviews you want shown.
 17. **Chinese copy review** by a native speaker, and the remaining Chinese pages (only Home, Free trial, Pricing exist).
 
