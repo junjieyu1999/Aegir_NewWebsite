@@ -74,9 +74,31 @@ That switches the robots meta tag on every page and robots.txt (which then also 
 1. The visitor submits the form on `/free-trial/` (or `/zh/free-trial/`).
 2. The browser sends JSON to `/api/trial/` (note the trailing slash).
 3. The function checks a hidden honeypot field, a minimum time since the form loaded, optional Cloudflare Turnstile, and the same rules as your database constraints. It then inserts into `trial_leads`.
-4. The visitor is sent to the thank-you page, which fires a GA4 `generate_lead` event once. Mark that event as a **key event** in GA4. WhatsApp button clicks fire `whatsapp_click`.
+4. If set up (below), it emails the club, emails the parent a confirmation with a calendar invite, and adds the trial to the club's Google Calendar. If any of these fails, the sign-up is still saved and the error shows in the Vercel function logs.
+5. The visitor is sent to the thank-you page, which fires a GA4 `generate_lead` event once. Mark that event as a **key event** in GA4. WhatsApp button clicks fire `whatsapp_click`.
 
-Optional spam protection: create a free Cloudflare Turnstile widget and set `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+Spam protection: create a free Cloudflare Turnstile widget and set `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Turn this on once emails are set up, because the form sends an email to whatever address is typed in.
+
+Every trial is at Bishan, so the form no longer asks for a pool. Email is required. Run the "Added Dec 2026" lines in `supabase/schema.sql` once to add the `email` column.
+
+### Sign-up emails (Resend)
+
+The code lives in `src/lib/notify.ts`. Nothing is sent until `RESEND_API_KEY` and `EMAIL_FROM` are set.
+
+1. Sign up at resend.com (free: 3,000 emails a month, 100 a day).
+2. **Domains > Add domain**: `aegirwaterpolo.com`. Add the DNS records Resend shows (an MX and TXT record on a `send` subdomain, and a DKIM TXT record) wherever the domain's DNS is managed, then press Verify. Until the domain is verified, Resend only delivers to the email address you signed up with.
+3. **API Keys > Create API key** (sending access is enough). Set `RESEND_API_KEY` to it.
+4. Set `EMAIL_FROM`, e.g. `Aegir Water Polo Club <trials@aegirwaterpolo.com>`, and `CLUB_NOTIFY_EMAIL` to whoever should hear about new sign-ups.
+
+The club email has the parent's details, and replying to it goes to the parent. The parent's email is in English or Chinese to match the form, with an `.ics` invite attached and an "Add to Google Calendar" link. A parent who picks "none of these suit me" gets a confirmation without an invite.
+
+### Club Google Calendar
+
+1. In Google Cloud Console, create a project, enable the **Google Calendar API**, then create a **service account** and a **JSON key** for it.
+2. In Google Calendar, open the calendar's **Settings and sharing > Share with specific people**, add the service account's email, and pick **Make changes to events**.
+3. Set `GOOGLE_SERVICE_ACCOUNT_EMAIL` (`client_email` in the JSON), `GOOGLE_SERVICE_ACCOUNT_KEY` (`private_key`, kept on one line with `\n`), and `GOOGLE_CALENDAR_ID` (under **Integrate calendar**).
+
+Each trial with a date becomes a 1-hour event with the child, parent, WhatsApp and email in its notes. Parents aren't added as guests; they get the invite by email instead.
 
 ## Privacy note
 

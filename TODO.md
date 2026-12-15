@@ -15,7 +15,7 @@
 12. **Flippa Ball** facts for the comparison article (what it is in Singapore, who runs it, ages).
 13. **Privacy policy** (PDPA) text.
 14. **Fees**: updated Dec 2026 (U12 and U16 $200/month or $550/$450 a quarter, U21 $150 or $400, masters $60). The school-holiday footnote was removed.
-15. **Trial dates**: now automatic (2nd Tuesday and 4th Friday, 1 hour). Confirm the pool and start time (assumed Bishan, 7–8pm) in `trialSchedule` in `src/data/site.ts`, and add public holidays or pool closures to its `skip` list.
+15. **Trial dates**: now automatic (2nd Tuesday and 4th Friday, 1 hour). Trials are at Bishan. Confirm the start time (assumed 7–8pm) in `trialSchedule` in `src/data/site.ts`, and add public holidays or pool closures to its `skip` list.
 16. **Google reviews**: link added. Send any more reviews you want quoted on the site.
 17. **Chinese copy review** by a native speaker, and the remaining Chinese pages (only Home, Free trial, Pricing exist).
 
@@ -25,3 +25,10 @@
 20. **Supabase** project URL and service-role key; **GA4** ID; optional **Turnstile** keys.
 21. **Domain / DNS** access for `aegirwaterpolo.com`.
 22. **Company line** for the footer if required (UEN etc.).
+
+## Sign-up emails and calendar (added Dec 2026)
+
+- Run the "Added Dec 2026" email lines in `supabase/schema.sql` in Supabase.
+- Resend: sign up, verify `aegirwaterpolo.com` (DNS records), set `RESEND_API_KEY`, `EMAIL_FROM`, `CLUB_NOTIFY_EMAIL`. See README.
+- Google Calendar: service account, share the calendar with it, set the three `GOOGLE_*` variables. See README.
+- Turn on Cloudflare Turnstile before launch, since the form now sends emails.

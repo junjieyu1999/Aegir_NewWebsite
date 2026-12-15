@@ -5,7 +5,7 @@ import { SITE } from "~/data/site";
 
 <Base
   title="谢谢 | Aegir 水球俱乐部"
-  description="感谢你申请 Aegir 水球免费体验课，我们会尽快通过 WhatsApp 联系你。"
+  description="感谢你申请 Aegir 水球免费体验课，我们会尽快联系你。"
   path="/zh/free-trial/thank-you/"
   lang="zh"
   crumbs={[{ name: "免费体验", href: "/zh/free-trial/" }, { name: "谢谢" }]}
@@ -14,7 +14,8 @@ import { SITE } from "~/data/site";
   <section class="sec">
     <div class="wrap narrow">
       <h1>谢谢，我们已收到你的申请</h1>
-      <p class="lead"><strong>我们会尽快通过 WhatsApp 联系你，确认孩子的 1 小时免费体验课。</strong></p>
+      <p class="lead"><strong data-msg="default">我们会尽快通过 WhatsApp 联系你，确认孩子的 1 小时免费体验课。</strong><strong data-msg="invite" hidden>我们已把确认邮件和日历邀请发到你的邮箱，确认孩子的 1 小时免费体验课。</strong><strong data-msg="other" hidden>确认邮件已发到你的邮箱，我们会通过 WhatsApp 和你约体验课的日期。</strong></p>
+      <p data-msg="spam" hidden>邮件可能需要几分钟才到。如果没看到，请查看垃圾邮件。</p>
       <ul class="ticks"><li>泳裤或泳衣</li><li>泳镜</li><li>开朗的笑容</li></ul>
       <p>想更快得到回复？<a class="btn" href={SITE.whatsapp}>WhatsApp {SITE.phone}</a></p>
       <p><a href="/zh/">返回首页</a></p>
@@ -22,10 +23,18 @@ import { SITE } from "~/data/site";
   </section>
   <script is:inline>
     try {
+      var l = JSON.parse(sessionStorage.getItem("aegir_lead") || "null");
+      if (l && l.emailed) {
+        document.querySelector('[data-msg="default"]').hidden = true;
+        document.querySelector(l.trial_date === "other" ? '[data-msg="other"]' : '[data-msg="invite"]').hidden = false;
+        document.querySelector('[data-msg="spam"]').hidden = false;
+      }
+    } catch (e) {}
+    try {
       var lead = sessionStorage.getItem("aegir_lead");
       if (lead && window.gtag) {
         var d = JSON.parse(lead);
-        window.gtag("event", "generate_lead", { form_id: "free_trial", language: d.lang, preferred_pool: d.pool });
+        window.gtag("event", "generate_lead", { form_id: "free_trial", language: d.lang, trial_date: d.trial_date });
         sessionStorage.removeItem("aegir_lead");
       }
     } catch (e) {}

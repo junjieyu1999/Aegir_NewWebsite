@@ -81,7 +81,7 @@ export const faqs = [
   },
   {
     q: "What should we bring to the trial?",
-    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 1-hour session on the 2nd Tuesday or 4th Friday of the month.",
+    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 1-hour session at Bishan Swimming Complex on the 2nd Tuesday or 4th Friday of the month.",
     more: "",
   },
 ];

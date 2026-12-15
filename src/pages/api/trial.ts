@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { createClient } from "@supabase/supabase-js";
-import { isValidTrialDate } from "~/lib/trialDates";
+import { upcomingTrialDates } from "~/lib/trialDates";
+import { afterSignup } from "~/lib/notify";
 
 // Runs on Vercel as a serverless function; every other page is static.
 export const prerender = false;
@@ -10,7 +11,9 @@ const json = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 
 const SWIM = ["not-yet", "learning", "comfortable", "strong"];
-const POOLS = ["bishan", "tampines", "either"];
+// Every trial is at Bishan, so the form no longer asks; the column stays for older rows.
+const TRIAL_POOL = "bishan";
+const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z][a-z0-9-]+$/i;
 
 const clean = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const normalisePhone = (v: string) => {
@@ -46,15 +49,17 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
 
   // Validate (mirrors the CHECK constraints on public.trial_leads)
+  const trial = upcomingTrialDates(8).find((x) => x.date === b.trial_date) ?? null;
   const row = {
     parent_name: clean(b.parent_name, 80),
     whatsapp: normalisePhone(clean(b.whatsapp, 30)),
     child_name: clean(b.child_name, 80),
     child_age: Number.parseInt(String(b.child_age), 10),
     swim_ability: clean(b.swim_ability, 20),
-    preferred_pool: clean(b.preferred_pool, 20),
+    email: clean(b.email, 254).toLowerCase(),
+    preferred_pool: TRIAL_POOL,
     // A real upcoming trial date, or null when the parent picked "none of these suit me".
-    trial_date: isValidTrialDate(b.trial_date) ? b.trial_date : null,
+    trial_date: trial ? trial.date : null,
     lang: b.lang === "zh" ? "zh" : "en",
     source_page: clean(b.source_page, 200) || null,
     consent: b.consent === true || b.consent === "true",
@@ -65,7 +70,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!row.child_name) errors.push("child_name");
   if (!Number.isInteger(row.child_age) || row.child_age < 3 || row.child_age > 25) errors.push("child_age");
   if (!SWIM.includes(row.swim_ability)) errors.push("swim_ability");
-  if (!POOLS.includes(row.preferred_pool)) errors.push("preferred_pool");
+  if (!EMAIL_RE.test(row.email)) errors.push("email");
   if (row.trial_date === null && b.trial_date !== "other") errors.push("trial_date");
   if (!row.consent) errors.push("consent");
   if (errors.length) return json(400, { error: "invalid", fields: errors });
@@ -77,10 +82,15 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return json(500, { error: "server_config" });
   }
   const supabase = createClient(url, key, { auth: { persistSession: false } });
-  const { error } = await supabase.from("trial_leads").insert(row);
+  const { data, error } = await supabase.from("trial_leads").insert(row).select("id").single();
   if (error) {
     console.error("trial_leads insert failed:", error.message);
     return json(500, { error: "save_failed" });
   }
-  return json(200, { ok: true });
+
+  // Emails and the calendar event. The sign-up is already saved, so these never fail the request.
+  // Awaited because Vercel may stop the function once the response is sent.
+  const id = String(data?.id ?? crypto.randomUUID());
+  const sent = await afterSignup(env, { ...row, lang: row.lang as "en" | "zh" }, trial, id);
+  return json(200, { ok: true, emailed: sent.parent_email === "sent" });
 };

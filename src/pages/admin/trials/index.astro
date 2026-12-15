@@ -24,7 +24,6 @@ import AdminNav from "~/components/AdminNav.astro";
 // (see supabase/admin.sql). Status changes go through admin_set_trial_status().
 const STATUS = [["new", "New"], ["contacted", "Contacted"], ["trial_booked", "Trial booked"], ["attended", "Attended"], ["joined", "Joined"], ["not_interested", "Not interested"]];
 const SWIM = { "not-yet": "Not yet swimming", learning: "Learning", comfortable: "Comfortable", strong: "Strong" };
-const POOL = { bishan: "Bishan", tampines: "Tampines", either: "Either" };
 const fmtDay = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "None suit (WhatsApp them)";
 const fmtWhen = (iso) => new Date(iso).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
 let rows = [];
@@ -48,9 +47,9 @@ async function load() {
       el("label", {}, "Show", el("select", { id: "f", onchange: draw },
         el("option", { value: "open" }, "Still to follow up"), el("option", { value: "all" }, "All sign-ups"),
         ...STATUS.map(([v, t]) => el("option", { value: v }, t)))),
-      el("label", {}, "Find", el("input", { id: "q", type: "search", placeholder: "Child or parent…", oninput: draw })))),
+      el("label", {}, "Find", el("input", { id: "q", type: "search", placeholder: "Child, parent or email…", oninput: draw })))),
     el("div", { class: "card" }, el("div", { class: "scroll" }, el("table", {},
-      el("thead", {}, el("tr", {}, ...["Received", "Child", "Parent", "WhatsApp", "Swimming", "Pool", "Trial date", "Status"].map(t => el("th", {}, t)))),
+      el("thead", {}, el("tr", {}, ...["Received", "Child", "Parent", "WhatsApp", "Swimming", "Email", "Trial date", "Status"].map(t => el("th", {}, t)))),
       el("tbody", { id: "tbody" })))));
   draw();
 }
@@ -59,7 +58,7 @@ function draw() {
   const f = $("#f").value, q = $("#q").value.trim().toLowerCase();
   const open = new Set(["new", "contacted", "trial_booked"]);
   const shown = rows.filter(r => (f === "all" || (f === "open" ? open.has(r.status) : r.status === f)) &&
-    (!q || r.child_name.toLowerCase().includes(q) || r.parent_name.toLowerCase().includes(q)));
+    (!q || r.child_name.toLowerCase().includes(q) || r.parent_name.toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q)));
   $("#tbody").replaceChildren(...(shown.length ? shown.map(r => {
     const sel = el("select", { onchange: async (e) => {
       e.target.disabled = true;
@@ -75,7 +74,7 @@ function draw() {
       el("td", {}, r.parent_name + (r.lang === "zh" ? " (中文)" : "")),
       el("td", {}, el("a", { href: "https://wa.me/" + wa, target: "_blank", rel: "noopener" }, r.whatsapp)),
       el("td", {}, SWIM[r.swim_ability] || r.swim_ability),
-      el("td", {}, POOL[r.preferred_pool] || r.preferred_pool),
+      el("td", {}, r.email ? el("a", { href: "mailto:" + r.email }, r.email) : el("span", { class: "muted" }, "–")),
       el("td", {}, fmtDay(r.trial_date)),
       el("td", {}, sel));
   }) : [el("tr", {}, el("td", { colspan: 8, class: "muted" }, "No sign-ups to show."))]));
