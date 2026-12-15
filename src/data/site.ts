@@ -58,16 +58,28 @@ export const trialSchedule = {
   extra: [] as { date: string; poolSlug: string; start: string; end: string }[],
 };
 
+// Parent FAQs. Shown on /faq/ and the U12 page, and in FAQ schema.
+// Anything marked TODO is a guess or a gap for the coaches to confirm before launch.
 export const faqs = [
   {
+    q: "What happens in my child's first class?",
+    a: "The first class is a free 1-hour trial at Bishan Swimming Complex, on the 2nd Tuesday or 4th Friday of the month. Coaches test your child's swimming, ball skills and general ball sense, then place them in the right group.",
+    more: `Beginners learn through Flippa Ball games, a fun version of water polo for new players: swimming confidence, passing, ball control and teamwork. Bring swimwear, goggles and a bright personality. <span class="todo">[TODO: confirm the session flow, e.g. warm-up, skills, then a small game]</span>`,
+  },
+  {
     q: "Is water polo safe for kids?",
-    a: "Water polo is a contact team sport played in water, so coaches teach safe habits before any game play.",
-    more: `<span class="todo">[TODO: supply safety policy, coach-to-child ratio and lifeguard/first-aid details]</span>`,
+    a: "Water polo is a contact team sport played in water, so coaches teach safe habits first, and beginners play Flippa Ball games before full water polo.",
+    more: `Most of our coaches are registered water polo coaches with NROC (Singapore's National Registry of Coaches), and our team includes a lifesaving instructor trained in CPR-AED. <a href="/coaches/">Meet the coaches</a>. <span class="todo">[TODO: confirm the number of children per coach, and who watches the pool during sessions]</span>`,
   },
   {
     q: "Does my child need to be a strong swimmer?",
-    a: "Not to book a trial. In the free 1-hour trial, coaches test your child's swimming, ball skills and general ball sense, then place them in the right group.",
-    more: `<span class="todo">[TODO: state the minimum swimming requirement for joining weekly classes]</span>`,
+    a: "No. The U12 group builds swimming confidence alongside ball skills, and coaches check your child's swimming in the free trial before placing them.",
+    more: `The U16 group is for players who are already comfortable swimming. <span class="todo">[TODO: confirm any minimum, e.g. swimming 25m without help, for joining weekly classes]</span>`,
+  },
+  {
+    q: "How does my child progress from U12 to U16 and beyond?",
+    a: "U12 builds swimming, passing and teamwork through games. U16, for ages 12 to 16, adds speed, shooting, game awareness and positions. Experienced players then train for competitive match play, with a U21 group and a masters group after that.",
+    more: `Aegir teams compete in the ActiveSG League, Pesta Sukan, Milo Cup and the Schools Water Polo League. See our <a href="/teens-water-polo/">U16 page</a> for recent results. <span class="todo">[TODO: confirm who decides when a player moves up, and how players are picked for competition teams]</span>`,
   },
   {
     q: "What age can my child start?",
@@ -76,8 +88,8 @@ export const faqs = [
   },
   {
     q: "How much does it cost?",
-    a: "The free trial costs nothing. After that, U12 and U16 are $200 a month or $550 a quarter ($450 for the 4th quarter), U21 is $150 a month or $400 a quarter, and masters is $60 a month, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
-    more: `See the full breakdown on the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
+    a: "The free trial costs nothing. Monthly and quarterly fees for each group, and the one-time costs for new members, are on our schedule and pricing page.",
+    more: `See the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
   },
   {
     q: "What should we bring to the trial?",
@@ -129,6 +141,8 @@ export const navEn: [string, string][] = [
 ];
 export const navZh: [string, string][] = [
   ["/zh/", "首页"],
+  ["/zh/kids-water-polo/", "U12"],
+  ["/zh/teens-water-polo/", "U16"],
   ["/zh/free-trial/", "免费体验"],
   ["/zh/schedule-and-pricing/", "时间表与收费"],
 ];

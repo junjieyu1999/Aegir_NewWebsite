@@ -32,3 +32,9 @@
 - Resend: sign up, verify `aegirwaterpolo.com` (DNS records), set `RESEND_API_KEY`, `EMAIL_FROM`, `CLUB_NOTIFY_EMAIL`. See README.
 - Google Calendar: service account, share the calendar with it, set the three `GOOGLE_*` variables. See README.
 - Turn on Cloudflare Turnstile before launch, since the form now sends emails.
+
+## Parent FAQs and Chinese pages (added Dec 2026)
+
+- Coaches to confirm the yellow TODO notes in the parent FAQs (`faqs` in `src/data/site.ts`) and on the U12 and U16 pages: session flow, children per coach and pool supervision, any minimum swimming standard, and who decides when a player moves up.
+- Native speaker to review the new Chinese U12 and U16 pages.
+- Fees now appear only on the schedule and pricing pages; other pages link there.
