@@ -69,12 +69,12 @@ export const faqs = [
   },
   {
     q: "What age can my child start?",
-    a: "Aegir has U10, U12, U14 and U16 groups for children, a U21 group, and a masters group for adults and ex-players.",
+    a: "Aegir has  U12 and U16 groups for children, a U21 group, and a masters group for adults and ex-players.",
     more: `<span class="todo">[TODO: confirm youngest age accepted]</span>`,
   },
   {
     q: "How much does it cost?",
-    a: "The free trial costs nothing. After that, U10 to U16 is $200 a month or $550 a quarter ($450 for the 4th quarter), U21 is $150 a month or $400 a quarter, and masters is $60 a month, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
+    a: "The free trial costs nothing. After that, U12 to U16 is $200 a month or $550 a quarter ($450 for the 4th quarter), U21 is $150 a month or $400 a quarter, and masters is $60 a month, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
     more: `See the full breakdown on the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
   },
   {
