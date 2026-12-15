@@ -133,8 +133,9 @@ type Mail = {
 };
 
 async function sendMail(env: Env, mail: Mail, idempotencyKey: string) {
-  const key = env("RESEND_API_KEY");
-  const from = env("EMAIL_FROM");
+  // Trim stray spaces or quotes left over from copying the key into .env or Vercel.
+  const key = env("RESEND_API_KEY")?.trim().replace(/^["']|["']$/g, "");
+  const from = env("EMAIL_FROM")?.trim();
   if (!key || !from) return "skipped";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
