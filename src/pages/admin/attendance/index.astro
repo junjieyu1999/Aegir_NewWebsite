@@ -1,0 +1,177 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import AdminNav from "~/components/AdminNav.astro";
+---
+
+<Staff title="Attendance dashboard" libs={["chart"]}>
+<style is:inline>
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .tile .v { font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .tile .l { color: var(--ink2); font-size: 13px; }
+  .charts { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .charts { grid-template-columns: 1fr; } }
+  .chartbox { position: relative; height: 260px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; font-size: 13px; color: var(--ink2); padding: 8px 6px; cursor: pointer; user-select: none; white-space: nowrap; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); }
+  tr.p { cursor: pointer; }
+  tr.p:hover td { background: var(--bg); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--accent); vertical-align: middle; margin-left: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { min-width: 62px; text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font-size: 12px; }
+  .chip b { display: block; font-size: 14px; }
+  .chip.P { background: var(--good-bg); color: var(--good); border-color: transparent; }
+  .chip.L { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+  .chip.E { background: var(--line); color: var(--ink2); border-color: transparent; }
+  .chip.A { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+  .scroll { overflow-x: auto; }
+</style>
+<header class="top"><h1>Attendance dashboard</h1><span class="who" id="who"></span></header>
+<main>
+<AdminNav current="attendance" />
+<div id="app"><div class="card muted">Loading…</div></div></main>
+<script is:inline>
+let D = null, sortKey = "rate", sortDir = 1, open = new Set(), charts = {};
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
+const fmtDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { day: "numeric", month: "short", timeZone: "UTC" });
+
+startStaffPage("manager", async (role, email) => {
+  document.getElementById("adminnav").hidden = false;
+  $("#who").replaceChildren(`${email} · `, el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+  await loadData();
+});
+
+async function loadData() {
+  const { data, error } = await sb.rpc("dashboard_data");
+  if (error) { $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message)); return; }
+  D = data;
+  buildShell();
+  update();
+  setInterval(async () => { const r = await sb.rpc("dashboard_data"); if (!r.error) { D = r.data; update(); } }, 60000);
+}
+
+function buildShell() {
+  const t = new Date(sgToday() + "T12:00:00Z"); const f = new Date(t); f.setUTCDate(f.getUTCDate() - 90);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  $("#app").replaceChildren(
+    el("div", { class: "card" }, el("div", { class: "filters" },
+      el("label", {}, "From", el("input", { id: "from", type: "text", value: iso(f), placeholder: "YYYY-MM-DD", oninput: update })),
+      el("label", {}, "To", el("input", { id: "to", type: "text", value: iso(t), placeholder: "YYYY-MM-DD", oninput: update })),
+      el("label", {}, "Find player", el("input", { id: "q", type: "search", placeholder: "Name…", oninput: update })),
+      el("label", {}, "Show", el("select", { id: "scope", onchange: update },
+        el("option", { value: "active" }, "Active players"), el("option", { value: "all" }, "All players"))),
+      el("label", {}, "Players", el("select", { id: "watch", onchange: update },
+        el("option", { value: "all" }, "Everyone"), el("option", { value: "watch" }, "Watch-list only"))))),
+    el("div", { class: "tiles", id: "tiles" }),
+    el("div", { class: "charts" },
+      el("div", { class: "card" }, el("h2", {}, "Attendance rate by session"), el("div", { class: "chartbox" }, el("canvas", { id: "c1" }))),
+      el("div", { class: "card" }, el("h2", {}, "Average rate by weekday"), el("div", { class: "chartbox" }, el("canvas", { id: "c2" })))),
+    el("div", { class: "card" }, el("h2", {}, "Players (click a row for their recent sessions)"),
+      el("div", { class: "scroll" }, el("table", {}, el("thead", { id: "thead" }), el("tbody", { id: "tbody" })))));
+}
+
+function compute() {
+  const from = $("#from").value.trim(), to = $("#to").value.trim(), q = $("#q").value.trim().toLowerCase();
+  const sessions = D.sessions.filter(s => !s.cancelled && s.date >= from && s.date <= to);
+  const status = new Map(D.attendance.map(a => [a.s + "|" + a.p, a.status]));
+  const pool = D.players.filter(p => ($("#scope").value === "all" || p.active) && p.name.toLowerCase().includes(q));
+  const rows = pool.map(p => {
+    const elig = sessions.filter(s => s.date >= p.joined_on);
+    let att = 0, exc = 0, last = null, streak = 0, counting = true;
+    const hist = [];
+    for (const s of elig) {
+      const st = status.get(s.id + "|" + p.id);
+      if (st === "present" || st === "late") { att++; last = s.date; }
+      else if (st === "excused") exc++;
+      hist.push({ date: s.date, st: st || "absent" });
+    }
+    for (let i = hist.length - 1; i >= 0; i--) {
+      if (hist[i].st === "excused") continue;
+      if (hist[i].st === "absent" && counting) streak++; else break;
+    }
+    const denom = elig.length - exc;
+    return { p, att, exc, n: elig.length, denom, rate: denom > 0 ? att / denom : null, last, streak, hist };
+  });
+  // per-session rate over the same player pool
+  const per = sessions.map(s => {
+    const e = pool.filter(p => s.date >= p.joined_on);
+    const here = e.filter(p => { const st = status.get(s.id + "|" + p.id); return st === "present" || st === "late"; }).length;
+    const exc = e.filter(p => status.get(s.id + "|" + p.id) === "excused").length;
+    const d = e.length - exc;
+    return { date: s.date, here, rate: d > 0 ? here / d : null };
+  });
+  return { rows, per, sessions };
+}
+
+function update() {
+  if (!D) return;
+  const { rows, per, sessions } = compute();
+  const watch = rows.filter(r => r.streak >= 2);
+  const totAtt = rows.reduce((a, r) => a + r.att, 0), totDen = rows.reduce((a, r) => a + r.denom, 0);
+  const avgHere = per.length ? per.reduce((a, s) => a + s.here, 0) / per.length : null;
+  const tile = (v, l) => el("div", { class: "tile" }, el("div", { class: "v" }, v), el("div", { class: "l" }, l));
+  $("#tiles").replaceChildren(
+    tile(pct(totDen ? totAtt / totDen : null), "Overall attendance rate"),
+    tile(sessions.length, "Sessions held"),
+    tile(avgHere == null ? "–" : avgHere.toFixed(1), "Average players per session"),
+    tile(watch.length, "On watch-list (missed 2+ in a row)"));
+  drawCharts(per);
+  drawTable(rows);
+}
+
+function drawCharts(per) {
+  const accent = css("--accent"), ink2 = css("--ink2"), line = css("--line");
+  const common = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+    scales: { y: { min: 0, max: 100, ticks: { color: ink2, callback: v => v + "%" }, grid: { color: line } },
+              x: { ticks: { color: ink2 }, grid: { display: false } } } };
+  charts.c1 && charts.c1.destroy(); charts.c2 && charts.c2.destroy();
+  const pts = per.filter(s => s.rate != null);
+  charts.c1 = new Chart($("#c1"), { type: "line",
+    data: { labels: pts.map(s => fmtDate(s.date)), datasets: [{ data: pts.map(s => Math.round(s.rate * 100)),
+      borderColor: accent, backgroundColor: accent, borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: .25 }] },
+    options: { ...common, plugins: { ...common.plugins, tooltip: { callbacks: {
+      label: (c) => `${c.parsed.y}% (${pts[c.dataIndex].here} players)` } } } } });
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], by = {};
+  for (const s of pts) { const d = days[new Date(s.date + "T12:00:00Z").getUTCDay()]; (by[d] = by[d] || []).push(s.rate); }
+  const labels = days.filter(d => by[d]);
+  charts.c2 = new Chart($("#c2"), { type: "bar",
+    data: { labels, datasets: [{ data: labels.map(d => Math.round(100 * by[d].reduce((a, b) => a + b, 0) / by[d].length)),
+      backgroundColor: accent, borderRadius: 4, maxBarThickness: 48 }] },
+    options: { ...common, plugins: { ...common.plugins, tooltip: { callbacks: {
+      label: (c) => `${c.parsed.y}% over ${by[labels[c.dataIndex]].length} sessions` } } } } });
+}
+
+const COLS = [["name", "Player"], ["rate", "Rate"], ["att", "Attended"], ["n", "Sessions"], ["last", "Last seen"], ["streak", "Missed in a row"]];
+
+function drawTable(rows) {
+  if ($("#watch").value === "watch") rows = rows.filter(r => r.streak >= 2);
+  const val = (r, k) => k === "name" ? r.p.name.toLowerCase() : k === "rate" ? (r.rate ?? -1) : k === "last" ? (r.last || "") : r[k];
+  rows = [...rows].sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+  $("#thead").replaceChildren(el("tr", {}, ...COLS.map(([k, t]) =>
+    el("th", { class: k === "name" || k === "last" ? "" : "num", onclick: () => { sortDir = sortKey === k ? -sortDir : 1; sortKey = k; update(); } },
+      t + (sortKey === k ? (sortDir === 1 ? " ▲" : " ▼") : ""))), el("th", {}, "Flag")));
+  const out = [];
+  for (const r of rows) {
+    out.push(el("tr", { class: "p", onclick: () => { open.has(r.p.id) ? open.delete(r.p.id) : open.add(r.p.id); update(); } },
+      el("td", {}, r.p.name + (r.p.active ? "" : " (inactive)")),
+      el("td", { class: "num" }, pct(r.rate), r.rate == null ? "" : el("span", { class: "bar", style: `width:${Math.round(r.rate * 60)}px` })),
+      el("td", { class: "num" }, r.att), el("td", { class: "num" }, r.n),
+      el("td", {}, r.last ? fmtDate(r.last) : "never"), el("td", { class: "num" }, r.streak),
+      el("td", {}, r.streak >= 2 ? el("span", { class: "badge bad" }, "⚠ Watch") : r.n === 0 ? el("span", { class: "badge none" }, "New") : "")));
+    if (open.has(r.p.id)) {
+      const L = { present: ["P", "Present"], late: ["L", "Late"], excused: ["E", "Excused"], absent: ["A", "Absent"] };
+      out.push(el("tr", {}, el("td", { colspan: 7 }, el("div", { class: "chips" },
+        ...r.hist.slice(-12).map(h => el("div", { class: "chip " + L[h.st][0] }, el("b", {}, L[h.st][1]), fmtDate(h.date)))))));
+    }
+  }
+  if (!rows.length) out.push(el("tr", {}, el("td", { colspan: 7, class: "muted" }, "No sessions or players in this range yet.")));
+  $("#tbody").replaceChildren(...out);
+}
+</script>
+</Staff>

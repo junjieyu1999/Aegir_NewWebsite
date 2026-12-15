@@ -16,7 +16,7 @@
 13. **Privacy policy** (PDPA) text.
 14. **Fees**: updated Dec 2026 (U10–U16 $200/month or $550/$450 a quarter, U21 $150 or $400, masters $60). The school-holiday footnote was removed.
 15. **Trial dates**: now automatic (2nd Tuesday and 4th Friday, 1 hour). Confirm the pool and start time (assumed Bishan, 7–8pm) in `trialSchedule` in `src/data/site.ts`, and add public holidays or pool closures to its `skip` list.
-16. **Google reviews link** (for the "what parents say" section) and any more reviews you want shown.
+16. **Google reviews**: link added. Send any more reviews you want quoted on the site.
 17. **Chinese copy review** by a native speaker, and the remaining Chinese pages (only Home, Free trial, Pricing exist).
 
 **Technical**

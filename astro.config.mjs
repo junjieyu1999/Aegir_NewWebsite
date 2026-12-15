@@ -12,7 +12,7 @@ export default defineConfig({
   build: { format: "directory" },
   integrations: [
     sitemap({
-      filter: (page) => !page.includes("/thank-you/"),
+      filter: (page) => !page.includes("/thank-you/") && !page.includes("/admin/") && !page.includes("/attendance/"),
       i18n: { defaultLocale: "en", locales: { en: "en-SG", zh: "zh-Hans" } },
     }),
   ],

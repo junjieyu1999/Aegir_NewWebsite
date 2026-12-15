@@ -81,3 +81,22 @@ Optional spam protection: create a free Cloudflare Turnstile widget and set `PUB
 ## Privacy note
 
 The form collects children's names and ages. Keep the Supabase service-role key secret, keep RLS enabled, and publish a PDPA-compliant privacy policy (`/privacy/` is a placeholder).
+
+## Attendance and admin pages (added Dec 2026)
+
+The attendance app from the `aegir_attendance` repo now lives in this site, with the same database calls:
+
+| Page | Who | What |
+|---|---|---|
+| `/attendance/check-in/` | Players (from the QR code) | Tap your name, type your birth year, done |
+| `/attendance/` | Coaches and managers | Open today's session, show the QR code, live roll call |
+| `/admin/` | Managers only | Admin home |
+| `/admin/attendance/` | Managers only | Attendance dashboard |
+| `/admin/trials/` | Managers only | Trial sign-ups from the website, with a status for each |
+
+- Logins are the same staff usernames and passwords as before (Supabase Auth). "Admin" means role `manager` in the `staff` table.
+- The pages only show data after login. The database checks the role on every call, so the page code being public is fine.
+- Run `supabase/admin.sql` once in Supabase > SQL Editor so `/admin/trials/` can read sign-ups.
+- The Supabase URL and publishable (anon) key default to the attendance app's values. Override them with `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` if needed. Never put the service_role key in a `PUBLIC_` variable.
+- QR codes now point to `/attendance/check-in/` on this site. Old printed or shared links to the separate attendance site keep working only while that site stays up.
+- These pages are left out of the sitemap and blocked in robots.txt.

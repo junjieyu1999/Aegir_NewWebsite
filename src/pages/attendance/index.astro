@@ -1,0 +1,87 @@
+---
+import Staff from "~/layouts/Staff.astro";
+---
+
+<Staff title="Coach attendance" libs={["qr"]}>
+<style is:inline>
+  .qrbox { text-align: center; }
+  .qrbox canvas, .qrbox img, .qrbox svg { width: min(78vw, 380px); height: auto; background: #fff; padding: 12px; border-radius: 12px; }
+  .count { font-size: 34px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+  td.n { font-weight: 600; }
+  td select { width: 100%; min-width: 120px; }
+  .small { font-size: 13px; }
+</style>
+<header class="top"><h1>Coach</h1><span class="who" id="who"></span></header>
+<main id="app"><div class="card muted">Loading…</div></main>
+<script is:inline>
+let session = null, timer = null;
+
+startStaffPage("coach", (role, email) => {
+  $("#who").replaceChildren(...(role === "manager" ? [el("a", { href: "/admin/" }, "Admin"), " · "] : []), `${email} · `, el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+  showOpenForm();
+});
+
+function toIso(dateStr, timeStr) { return new Date(`${dateStr}T${timeStr}:00+08:00`).toISOString(); }
+
+function showOpenForm() {
+  const day = sgWeekday();
+  let s = "19:00", e = "21:00", hint = "Tuesday and Friday are pre-set to 7 to 9pm.";
+  if (day === "Sun") { s = "09:00"; e = "11:00"; hint = "Sunday is flexible: set today's start and end time."; }
+  else if (day !== "Tue" && day !== "Fri") { hint = "Not a usual training day. Set the times for an extra session."; }
+  const start = el("input", { type: "time", value: s }), end = el("input", { type: "time", value: e });
+  const msg = el("div");
+  const btn = el("button", { class: "primary", onclick: async () => {
+    btn.disabled = true;
+    const { data, error } = await sb.rpc("open_session", { p_start: toIso(sgToday(), start.value), p_end: toIso(sgToday(), end.value) });
+    btn.disabled = false;
+    if (error) { msg.replaceChildren(el("div", { class: "msg err" }, error.message)); return; }
+    session = data; showSession();
+  } }, "Open today's session");
+  $("#app").replaceChildren(el("div", { class: "card" },
+    el("h2", {}, `Today, ${day} ${sgToday()}`), el("p", { class: "muted" }, hint),
+    el("div", { class: "row" }, el("label", {}, "Start ", start), el("label", {}, "End ", end), btn), msg,
+    el("p", { class: "muted small" }, "Players can check in from 30 minutes before the start until 30 minutes after the end.")));
+}
+
+async function showSession() {
+  const url = new URL("/attendance/check-in/", location.origin); url.search = "?t=" + session.token;
+  const qr = qrcode(0, "M"); qr.addData(url.toString()); qr.make();
+  const qrHolder = el("div", { class: "qrbox" });
+  qrHolder.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  const count = el("div", { class: "count" }, "0");
+  const tbody = el("tbody");
+  $("#app").replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, `Session ${fmtTime(session.starts_at)} – ${fmtTime(session.ends_at)}`),
+      qrHolder,
+      el("p", { class: "muted small", style: "text-align:center" }, "Show this to the players. They scan, tap their name and confirm."),
+      el("div", { class: "row", style: "justify-content:center" },
+        el("button", { onclick: () => navigator.clipboard && navigator.clipboard.writeText(url.toString()) }, "Copy link"),
+        el("button", { onclick: showOpenForm }, "Change times"),
+        el("button", { onclick: async () => { if (confirm("Cancel today's session? It won't count in attendance rates.")) { await sb.rpc("cancel_session", { p_session_id: session.id }); showOpenForm(); } } }, "Cancel session"))),
+    el("div", { class: "card" },
+      el("div", { class: "row" }, el("div", {}, el("div", { class: "muted small" }, "Here now"), count),
+        el("button", { onclick: async () => { if (confirm("Mark everyone who has not checked in as present?")) { await sb.rpc("coach_mark_all_present", { p_session_id: session.id }); refresh(); } } }, "Mark all remaining present")),
+      el("table", {}, tbody)));
+  const refresh = async () => {
+    const { data, error } = await sb.rpc("coach_view", { p_session_id: session.id });
+    if (error) return;
+    const here = data.players.filter(p => p.status === "present" || p.status === "late").length;
+    count.textContent = `${here} / ${data.players.length}`;
+    // don't rebuild while a coach is using a dropdown
+    if (document.activeElement && document.activeElement.tagName === "SELECT") return;
+    tbody.replaceChildren(...data.players.map(p => {
+      const sel = el("select", { onchange: async (e) => { await sb.rpc("coach_mark", { p_session_id: session.id, p_player_id: p.id, p_status: e.target.value }); refresh(); } },
+        ...[["absent", "Not here"], ["present", "Present"], ["late", "Late"], ["excused", "Excused"]].map(([v, t]) =>
+          el("option", { value: v, selected: (p.status || "absent") === v }, t)));
+      return el("tr", {}, el("td", { class: "n" }, p.name), el("td", {}, sel),
+        el("td", { class: "muted small" }, p.at ? fmtTime(p.at) + (p.method === "coach" ? " (coach)" : "") : ""));
+    }));
+  };
+  refresh();
+  clearInterval(timer); timer = setInterval(refresh, 8000);
+}
+</script>
+</Staff>

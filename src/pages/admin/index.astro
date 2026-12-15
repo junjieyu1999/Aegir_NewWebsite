@@ -1,0 +1,32 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import AdminNav from "~/components/AdminNav.astro";
+---
+
+<Staff title="Admin">
+<style is:inline>
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tiles a { display: block; color: inherit; text-decoration: none; }
+  .tiles a:hover .card { border-color: var(--accent); }
+  .tiles h2 { font-size: 17px; margin: 0 0 6px; }
+  .tiles p { margin: 0; }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo.svg" alt="" /><h1>Aegir admin</h1></a><span class="who" id="who"></span></header>
+<main>
+<AdminNav current="home" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Only staff with the "manager" role get past this. The page itself holds no data:
+// everything below is read from the database, which refuses anyone who isn't allowed.
+startStaffPage("manager", (role, email) => {
+  document.getElementById("adminnav").hidden = false;
+  $("#who").replaceChildren(`${email} · `, el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+  const tile = (href, title, text) => el("a", { href }, el("div", { class: "card" }, el("h2", {}, title), el("p", { class: "muted" }, text)));
+  $("#app").replaceChildren(el("div", { class: "tiles" },
+    tile("/admin/attendance/", "Attendance dashboard", "Attendance rates, sessions and players who have missed 2 or more in a row."),
+    tile("/admin/trials/", "Trial sign-ups", "Parents who booked a free trial on the website, with their chosen date."),
+    tile("/attendance/", "Coach check-in page", "Open today's session and show the QR code for players to check in.")));
+});
+</script>
+</Staff>

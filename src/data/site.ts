@@ -14,6 +14,8 @@ export const SITE = {
     tiktok: "https://www.tiktok.com/@aegirwaterpolo",
   },
   tagline: "Stronger Together, Unstoppable in the Water!",
+  googleReviews:
+    "https://www.google.com/maps/place/Aegir+Water+Polo+Club/@1.3540935,103.8500788,17z/data=!4m8!3m7!1s0x31da17ab26627fd7:0x49f49dfcc0593622!8m2!3d1.3540935!4d103.8500788!9m1!1b1!16s%2Fg%2F11smqmcdqk",
 };
 
 export const pools = [
@@ -101,13 +103,13 @@ export const testimonials = [
 
 // Copied from the current site. VERIFY every line against the live site before launch.
 export const coaches = [
-  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", role: "Founder; women's national team coach" },
-  { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025)" },
-  { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", role: "NROC water polo coach; former national team player; Raffles Institution coach (A Division champion, 2025)" },
-  { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", role: "NROC water polo coach; former youth national team player" },
-  { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", role: "NROC water polo and swimming coach; ACSI coach (C Division champion, 2025)" },
-  { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025); Team Manager" },
-  { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", role: "Lifesaving instructor, CPR-AED" },
+  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", roles: ["Founder", "Women's national team coach"] },
+  { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)"] },
+  { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", roles: ["NROC water polo coach", "Former national team player", "Raffles Institution coach (A Division champion, 2025)"] },
+  { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", roles: ["NROC water polo coach", "Former youth national team player"] },
+  { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", roles: ["NROC water polo and swimming coach", "ACSI coach (C Division champion, 2025)"] },
+  { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)", "Team Manager"] },
+  { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", roles: ["Lifesaving instructor, CPR-AED"] },
 ];
 
 export const achievements = [

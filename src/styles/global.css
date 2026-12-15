@@ -69,3 +69,5 @@ h1{font-size:clamp(2rem,6.4vw,3.4rem);font-weight:850}h2{font-size:clamp(1.5rem,
 img.photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border:0;padding:0;min-height:0;background:#0a2a4d}
 .coach{display:grid;grid-template-columns:120px 1fr;gap:1rem;align-items:center}.coach img{width:120px;height:150px;object-fit:cover;border-radius:12px}
 @media(min-width:900px){.coach{grid-template-columns:160px 1fr}.coach img{width:160px;height:200px}}
+.coaches .coach{align-items:start}.coach h2{margin:0 0 .4rem}.coach ul{margin:0;padding-left:1.1rem}.coach li{margin:.15rem 0}
+@media(min-width:700px){.coaches{grid-template-columns:1fr 1fr}}
