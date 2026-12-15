@@ -1,6 +1,6 @@
 # Aegir Water Polo Club
 
-> Aegir Water Polo Club is a water polo academy in Singapore. It teaches beginners (no experience needed) and offers U10, U12, U14, U16, U21 and masters groups. New players start with a free 1-hour trial session.
+> Aegir Water Polo Club is a water polo academy in Singapore. It teaches beginners (no experience needed) and offers U12, U16, U21 and masters groups. New players start with a free 1-hour trial session.
 
 ## Locations and schedule
 - Bishan Swimming Complex, 1 Bishan Street 14, Singapore 579778: Tuesday and Friday, 7-9pm
@@ -12,7 +12,7 @@ A free 1-hour session on the 2nd Tuesday and 4th Friday of each month. Coaches t
 
 ## Fees (Singapore dollars)
 - New sign-ups: $80 registration (includes 2 tees) and $100 deposit
-- U10, U12, U14, U16: $200/month; $550 per quarter (1st-3rd quarter), $450 (4th quarter)
+- U12 and U16: $200/month; $550 per quarter (1st-3rd quarter), $450 (4th quarter)
 - U21: $150/month; $400/quarter
 - Masters: $60/month
 - Promotional rates apply to quarterly, half-yearly and annual payments made before the 5th of the month.
