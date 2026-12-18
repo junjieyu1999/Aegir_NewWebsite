@@ -52,7 +52,7 @@ git push -u origin main
 | Free trial dates (2nd Tuesday and 4th Friday; also feeds the form and Event schema) | `trialSchedule` in `src/data/site.ts` (pool, time, dates to skip, one-off extra dates) |
 | Colours, fonts, layout | `src/styles/global.css` (CSS variables at the top) |
 | Header, footer, SEO tags, JSON-LD | `src/layouts/Base.astro` and `src/lib/schema.ts` |
-| Logo | Replace `public/logo.svg` (and `public/favicon.svg`) with your real logo |
+| Logo | `public/logo.png` (full size), `public/logo-96.png` (header), `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png` |
 | Share image | Replace `public/og-default.png` (1200×630) |
 | Old-URL redirects | `vercel.json` |
 | Plain-text summary for AI tools | `public/llms.txt` |

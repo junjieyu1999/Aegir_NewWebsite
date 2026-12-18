@@ -32,7 +32,7 @@ export const clubSchema = () => ({
   email: SITE.email,
   slogan: SITE.tagline,
   image: `${SITE.url}/og-default.png`,
-  logo: `${SITE.url}/logo.svg`,
+  logo: `${SITE.url}/logo.png`,
   sameAs: [...Object.values(SITE.social), SITE.googleReviews],
   areaServed: { "@type": "Country", name: "Singapore" },
   address: pools.map((p) => ({

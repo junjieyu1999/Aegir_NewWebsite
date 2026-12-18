@@ -1,7 +1,7 @@
 # Items still needed from you
 
 **Content and facts**
-1. **Real logo** (SVG/PNG): replace `public/logo.svg` and `public/favicon.svg`. Current files are placeholders.
+1. **Logo**: added Dec 2026 (`public/logo.png`, `logo-96.png`, favicons). Send an SVG version if you have one, for sharper display.
 2. **Photos**: done for the page headers and coaches. Optional: team photos and a photo of each pool.
 3. **Coach bios**: placeholder bios are on the Coaches page (`bio` in `coaches`, `src/data/site.ts`). Junjie to edit them and get each coach's OK to publish.
 4. **Privacy policy**: written (Dec 2026). Confirm how long trial details and former members' records are kept, and have someone check it before launch.

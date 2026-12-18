@@ -48,7 +48,9 @@ const ogImage = `${SITE.url}/og-default.png`;
     {alt && <link rel="alternate" hreflang={zh ? "zh-Hans" : "en-SG"} href={canonical} />}
     {alt && <link rel="alternate" hreflang={zh ? "en-SG" : "zh-Hans"} href={SITE.url + alt} />}
     {alt && <link rel="alternate" hreflang="x-default" href={SITE.url + (zh ? alt : path)} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={title} />
@@ -81,7 +83,7 @@ const ogImage = `${SITE.url}/og-default.png`;
     <header class="hdr">
       <div class="wrap hdr-in">
         <a class="brand" href={homePath} aria-label={SITE.name}>
-          <img src="/logo.svg" width="34" height="34" alt="" />
+          <img src="/logo-96.png" width="40" height="40" alt="" />
           <span>AEGIR<small>Water Polo Club</small></span>
         </a>
         <nav class="nav" aria-label="Main">
