@@ -30,7 +30,8 @@ const CONFIG = { SUPABASE_URL: SUPABASE_PUBLIC.url, SUPABASE_ANON_KEY: SUPABASE_
       nav.staff a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
       nav.staff { flex-direction: column; gap: 8px; }
       nav.staff .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-      nav.staff .grp[hidden], nav.staff a[hidden] { display: none; }
+      /* display:flex above would otherwise override the hidden attribute and show the tabs before sign-in */
+      nav.staff[hidden], nav.staff .grp[hidden], nav.staff a[hidden] { display: none; }
       nav.staff .grp-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); min-width: 92px; }
     </style>
     <script is:inline src="/attendance/vendor/supabase.js"></script>
