@@ -14,7 +14,6 @@ import { coaches } from "~/data/site";
       <h1>Water polo coaches in Singapore</h1>
       <p class="lead">
         <strong>Aegir's coaching team includes current and former national-level players and school-championship coaches.</strong>
-        <span class="todo">[TODO: verify every line below against the current site; add short bios]</span>
       </p>
       <div class="grid2 coaches">
         {
@@ -24,6 +23,7 @@ import { coaches } from "~/data/site";
               <div>
                 <h2>{c.name}</h2>
                 <ul>{c.roles.map((r) => <li>{r}</li>)}</ul>
+                <p>{c.bio} <span class="todo">[TODO: placeholder bio, Junjie to edit]</span></p>
               </div>
             </article>
           ))

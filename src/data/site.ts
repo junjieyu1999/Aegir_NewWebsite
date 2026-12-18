@@ -50,7 +50,6 @@ export const pools = [
 export const trialSchedule = {
   rules: [
     // weekday: 0 = Sunday ... 2 = Tuesday ... 5 = Friday. nth: which one in the month.
-    // TODO: confirm the pool and start time for the 1-hour trials (assumed Bishan, 7–8pm).
     { weekday: 2, nth: 2, poolSlug: "bishan", start: "19:00", end: "20:00" },
     { weekday: 5, nth: 4, poolSlug: "bishan", start: "19:00", end: "20:00" },
   ],
@@ -64,27 +63,27 @@ export const faqs = [
   {
     q: "What happens in my child's first class?",
     a: "The first class is a free 1-hour trial at Bishan Swimming Complex, on the 2nd Tuesday or 4th Friday of the month. Coaches test your child's swimming, ball skills and general ball sense, then place them in the right group.",
-    more: `Beginners learn through Flippa Ball games, a fun version of water polo for new players: swimming confidence, passing, ball control and teamwork. Bring swimwear, goggles and a bright personality. <span class="todo">[TODO: confirm the session flow, e.g. warm-up, skills, then a small game]</span>`,
+    more: `Beginners learn through Flippa Ball games, a fun version of water polo for new players: swimming confidence, passing, ball control and teamwork. Bring swimwear, goggles and a bright personality. Every trial starts with a warm-up, then swimming and ball skills, so coaches can see how familiar and confident your child is in the pool. Younger or newer players spend more time on throwing and general ball sense, while older players with some experience join the rest of the group in training. After the hour, your child is welcome to stay and watch the rest of training, or even join in, with no pressure.`,
   },
   {
     q: "Is water polo safe for kids?",
     a: "Water polo is a contact team sport played in water, so coaches teach safe habits first, and beginners play Flippa Ball games before full water polo.",
-    more: `Most of our coaches are registered water polo coaches with NROC (Singapore's National Registry of Coaches), and our team includes a lifesaving instructor trained in CPR-AED. <a href="/coaches/">Meet the coaches</a>. <span class="todo">[TODO: confirm the number of children per coach, and who watches the pool during sessions]</span>`,
+    more: `Most of our coaches are registered water polo coaches with NROC (Singapore's National Registry of Coaches), and our team includes a lifesaving instructor trained in CPR-AED. <a href="/coaches/">Meet the coaches</a>. Each trial is run by a designated coach, with no more than 6 children in a trial session. Three coaches watch the pool at all times, every coach is trained in CPR-AED, and children can sit out and rest whenever their coach sees they need to.`,
   },
   {
     q: "Does my child need to be a strong swimmer?",
-    a: "No. The U12 group builds swimming confidence alongside ball skills, and coaches check your child's swimming in the free trial before placing them.",
-    more: `The U16 group is for players who are already comfortable swimming. <span class="todo">[TODO: confirm any minimum, e.g. swimming 25m without help, for joining weekly classes]</span>`,
+    a: "Not a strong swimmer, but your child does need to be able to swim and feel confident in the water. Coaches check this in the free trial before placing them.",
+    more: `The U12 group builds swimming alongside ball skills. The U16 group is for players who are already comfortable swimming.`,
   },
   {
     q: "How does my child progress from U12 to U16 and beyond?",
-    a: "U12 builds swimming, passing and teamwork through games. U16, for ages 12 to 16, adds speed, shooting, game awareness and positions. Experienced players then train for competitive match play, with a U21 group and a masters group after that.",
-    more: `Aegir teams compete in the ActiveSG League, Pesta Sukan, Milo Cup and the Schools Water Polo League. See our <a href="/teens-water-polo/">U16 page</a> for recent results. <span class="todo">[TODO: confirm who decides when a player moves up, and how players are picked for competition teams]</span>`,
+    a: "U12 builds swimming, passing and teamwork through games. U16, for ages 13 to 16, adds speed, shooting, game awareness and positions. Experienced players then train for competitive match play, with a U21 group and a masters group after that.",
+    more: `Aegir teams compete in the ActiveSG League, Pesta Sukan, Milo Cup and the Schools Water Polo League. See our <a href="/teens-water-polo/">U16 page</a> for recent results. Players move up by age bracket, counted by birth year rather than birthday: once past 10 they move into the U12 bracket, and once past 13 they move up to U16. A player who is capable and no longer challenged can also move up early. Competition teams are picked by availability, and most competitions fall in the school holidays, so please keep those dates free if your child wants to compete.`,
   },
   {
     q: "What age can my child start?",
-    a: "Aegir has U12 and U16 groups for children, a U21 group, and a masters group for adults and ex-players.",
-    more: `<span class="todo">[TODO: confirm youngest age accepted]</span>`,
+    a: "Children can start from age 8. Aegir has U12 and U16 groups for children, a U21 group for experienced players aged 17 to 20, and a masters group for adults over 21.",
+    more: `The free trial is for children aged 8 to 16. U21 and masters players can message us on WhatsApp to join.`,
   },
   {
     q: "How much does it cost?",
@@ -114,14 +113,15 @@ export const testimonials = [
 ];
 
 // Copied from the current site. VERIFY every line against the live site before launch.
+// Bios are placeholders for Junjie to edit.
 export const coaches = [
-  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", roles: ["Founder", "Women's national team coach"] },
-  { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)"] },
-  { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", roles: ["NROC water polo coach", "Former national team player", "Raffles Institution coach (A Division champion, 2025)"] },
-  { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", roles: ["NROC water polo coach", "Former youth national team player"] },
-  { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", roles: ["NROC water polo and swimming coach", "ACSI coach (C Division champion, 2025)"] },
-  { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)", "Team Manager"] },
-  { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", roles: ["Lifesaving instructor, CPR-AED"] },
+  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", roles: ["Founder", "Women's national team coach"], bio: "Yu Lei founded Aegir in 2016 and coaches the women's national team. Yu Lei shapes how the club trains, from first-time swimmers to competition squads." },
+  { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)"], bio: "Yida coaches Aegir's players with a focus on sound technique and smart team play, and also coaches at Raffles Institution." },
+  { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", roles: ["NROC water polo coach", "Former national team player", "Raffles Institution coach (A Division champion, 2025)"], bio: "Junjie is a former national team player who now coaches at Aegir and Raffles Institution. Junjie enjoys helping new players fall in love with the game." },
+  { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", roles: ["NROC water polo coach", "Former youth national team player"], bio: "Skyler played for the youth national team and brings that experience to Aegir's younger players, with an emphasis on fun and fundamentals." },
+  { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", roles: ["NROC water polo and swimming coach", "ACSI coach (C Division champion, 2025)"], bio: "Derek coaches both water polo and swimming, which helps new players build confidence in the water. Derek also coaches at ACS (Independent)." },
+  { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)", "Team Manager"], bio: "Ben coaches at Aegir and Raffles Institution and manages the team, keeping training and competitions running smoothly." },
+  { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", roles: ["Lifesaving instructor, CPR-AED"], bio: "Keng Thiam is a lifesaving instructor trained in CPR-AED, and helps keep every session safe." },
 ];
 
 export const achievements = [

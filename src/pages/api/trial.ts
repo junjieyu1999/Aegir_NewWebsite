@@ -68,7 +68,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!row.parent_name) errors.push("parent_name");
   if (!/^\+[0-9]{8,15}$/.test(row.whatsapp)) errors.push("whatsapp");
   if (!row.child_name) errors.push("child_name");
-  if (!Number.isInteger(row.child_age) || row.child_age < 3 || row.child_age > 25) errors.push("child_age");
+  if (!Number.isInteger(row.child_age) || row.child_age < 8 || row.child_age > 16) errors.push("child_age");
   if (!SWIM.includes(row.swim_ability)) errors.push("swim_ability");
   if (!EMAIL_RE.test(row.email)) errors.push("email");
   if (row.trial_date === null && b.trial_date !== "other") errors.push("trial_date");

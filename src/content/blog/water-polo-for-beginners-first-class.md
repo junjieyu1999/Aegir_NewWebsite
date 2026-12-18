@@ -16,7 +16,14 @@ During the trial, coaches test three things: your child's swimming, their ball s
 
 ## What happens in the session
 
-<span class="todo">[TODO: coach to describe the real flow of a beginner session (warm-up, skills, small games), how long each part lasts, and the coach-to-child ratio.]</span>
+Every trial starts with a warm-up. Coaches then run swimming and ball skills to see how familiar and confident your child is in the pool.
+
+- **Younger or newer players** spend more time on throwing and general ball sense.
+- **Older players with some experience** join the rest of the group in training.
+
+The trial lasts an hour. Afterwards your child is welcome to stay and watch the rest of training, or even join in, with no pressure.
+
+Each trial is run by a designated coach, with no more than 6 children in a trial session, and three coaches watch the pool at all times.
 
 ## What happens after
 
