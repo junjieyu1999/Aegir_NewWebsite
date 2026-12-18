@@ -31,6 +31,8 @@ const t = zh
   : { cta: "Book a free trial", ctaShort: "Free trial", skip: "Skip to content", explore: "Explore", contact: "Contact", priv: "Privacy policy" };
 
 const trail = crumbs.length ? [{ name: homeName, href: homePath }, ...crumbs] : [];
+// Highlight the menu tab for the current page (and its sub-pages); the breadcrumb trail stays in the schema only.
+const isCurrent = (href: string) => (href === homePath ? path === homePath : path.startsWith(href));
 const graph = [clubSchema(), ...(trail.length ? [breadcrumbSchema(trail, path)] : []), ...schema];
 const ld = { "@context": "https://schema.org", "@graph": graph };
 const ogImage = `${SITE.url}/og-default.png`;
@@ -87,7 +89,7 @@ const ogImage = `${SITE.url}/og-default.png`;
           <span>AEGIR<small>Water Polo Club</small></span>
         </a>
         <nav class="nav" aria-label="Main">
-          {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+          {nav.map(([href, label]) => <a href={href} aria-current={isCurrent(href) ? "page" : undefined}>{label}</a>)}
         </nav>
         <div class="hdr-r">
           <a class="lang" href={toggleHref} hreflang={zh ? "en-SG" : "zh-Hans"}>{toggleLabel}</a>
@@ -96,18 +98,6 @@ const ogImage = `${SITE.url}/og-default.png`;
       </div>
     </header>
     <main id="main">
-      {
-        trail.length > 0 && (
-          <nav class="crumbs" aria-label="Breadcrumb">
-            {trail.map((c, i) => (
-              <>
-                {i > 0 && <span aria-hidden="true"> › </span>}
-                {c.href && i < trail.length - 1 ? <a href={c.href}>{c.name}</a> : <span>{c.name}</span>}
-              </>
-            ))}
-          </nav>
-        )
-      }
       <slot />
     </main>
     <footer class="ftr">
