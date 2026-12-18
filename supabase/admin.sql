@@ -1,4 +1,6 @@
 -- Aegir website admin: lets managers see and update trial sign-ups on /admin/trials/.
+-- Superseded by roles.sql (staff levels 1 and 2), which redefines these functions. Run this file first,
+-- then roles.sql. If you run this file again later, run roles.sql again after it.
 -- Run once in Supabase > SQL Editor, after schema.sql. Safe to run again.
 --
 -- Who counts as an admin: anyone in public.staff with role 'manager' (the same people who can

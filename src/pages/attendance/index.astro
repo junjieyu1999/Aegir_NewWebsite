@@ -1,5 +1,6 @@
 ---
 import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
 ---
 
 <Staff title="Coach attendance" libs={["qr"]}>
@@ -13,13 +14,15 @@ import Staff from "~/layouts/Staff.astro";
   td select { width: 100%; min-width: 120px; }
   .small { font-size: 13px; }
 </style>
-<header class="top"><h1>Coach</h1><span class="who" id="who"></span></header>
-<main id="app"><div class="card muted">Loading…</div></main>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Today's session</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="session" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
 <script is:inline>
 let session = null, timer = null;
 
-startStaffPage("coach", (role, email) => {
-  $("#who").replaceChildren(...(role === "manager" ? [el("a", { href: "/admin/" }, "Admin"), " · "] : []), `${email} · `, el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+startStaffPage("coach", () => {
   showOpenForm();
 });
 

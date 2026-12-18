@@ -26,22 +26,63 @@ function sgToday() { return new Date().toLocaleDateString("en-CA", { timeZone: "
 function sgWeekday(d = new Date()) { return d.toLocaleDateString("en-US", { weekday: "short", timeZone: "Asia/Singapore" }); }
 function fmtTime(iso) { return new Date(iso).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" }); }
 
-// Login for coach / manager pages. Calls onReady(role, email) once allowed in.
-async function startStaffPage(needRole, onReady) {
+// Staff levels: 1 = coach, 2 = management. Pages ask for a minimum level ("coach" = 1, "manager" = 2).
+// This only decides what the page draws. The real lock is in the database: every function a page
+// calls checks the caller's level again (supabase/roles.sql), so a coach login gets no management data
+// even if someone opens a management page directly.
+const LEVEL = { coach: 1, manager: 2 };
+const LEVEL_NAME = { 1: "Coach", 2: "Management" };
+
+async function myLevel() {
+  const { data, error } = await sb.rpc("my_level");
+  if (!error) return Number(data) || 0;
+  // Before supabase/roles.sql is run, fall back to the old text roles.
+  const { data: role } = await sb.rpc("my_role");
+  return role === "manager" ? 2 : role === "coach" ? 1 : 0;
+}
+
+// Calls onReady(level, email) once allowed in.
+async function startStaffPage(need, onReady) {
   const app = $("#app");
+  const needLevel = typeof need === "number" ? need : (LEVEL[need] || 2);
   if (!sb) { app.replaceChildren(el("div", { class: "card" }, "Setup needed: open config.js and add your Supabase URL and anon key.")); return; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { showLogin(app); return; }
-  const { data: role } = await sb.rpc("my_role");
-  const allowed = role && (needRole !== "manager" || role === "manager");
-  if (!allowed) {
+  const level = await myLevel();
+  const who = $("#who");
+  if (who) who.replaceChildren(`${session.user.email.split("@")[0]} (${LEVEL_NAME[level] || "no access"}) · `,
+    el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+  if (level < needLevel) {
     app.replaceChildren(el("div", { class: "card" },
-      el("p", {}, `${session.user.email.split("@")[0]} is not allowed on this page.`),
-      el("p", { class: "muted" }, "Ask the club admin to approve your account."),
-      el("button", { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, "Sign out")));
+      el("p", {}, level ? "This page is for management only." : `${session.user.email.split("@")[0]} is not allowed on the staff pages.`),
+      el("p", { class: "muted" }, level ? "Your login is a coach login." : "Ask the club admin to approve your account."),
+      level ? el("p", {}, el("a", { href: "/attendance/" }, "Go to the coach pages →")) : null,
+      el("button", { onclick: signOut }, "Sign out")));
+    showNav(level);
     return;
   }
-  onReady(role, session.user.email);
+  showNav(level);
+  onReady(level, session.user.email);
+}
+
+// Shows the staff tabs this level may use and hides the rest.
+function showNav(level) {
+  const nav = document.getElementById("staffnav");
+  if (!nav || !level) return;
+  nav.querySelectorAll("[data-level]").forEach((a) => { a.hidden = Number(a.dataset.level) > level; });
+  nav.querySelectorAll("[data-group]").forEach((g) => { g.hidden = ![...g.querySelectorAll("a")].some((a) => !a.hidden); });
+  nav.hidden = false;
+}
+
+// Downloads rows (array of objects) as a CSV file.
+function downloadCsv(name, rows) {
+  if (!rows.length) return;
+  const cols = Object.keys(rows[0]);
+  // A leading ' stops spreadsheet apps treating typed-in text as a formula.
+  const cell = (v) => { let t = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: name });
+  document.body.append(a); a.click(); a.remove();
 }
 
 function showLogin(app) {

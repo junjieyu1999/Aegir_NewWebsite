@@ -1,0 +1,11 @@
+---
+import Staff from "~/layouts/Staff.astro";
+---
+<Staff title="Staff sign-in">
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Aegir staff</h1></a><span class="who" id="who"></span></header>
+<main id="app"><div class="card muted">Loading…</div></main>
+<script is:inline>
+// One address for every staff member: signs in, then sends level 2 to management and level 1 to the coach pages.
+startStaffPage("coach", (level) => location.replace(level >= 2 ? "/admin/" : "/attendance/"));
+</script>
+</Staff>

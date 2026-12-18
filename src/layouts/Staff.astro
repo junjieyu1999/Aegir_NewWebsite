@@ -1,4 +1,5 @@
 ---
+import { SUPABASE_PUBLIC } from "~/lib/supabasePublic";
 // Layout for the staff and check-in pages (attendance, admin). These pages are never indexed,
 // carry none of the public site's chrome, and run the attendance app's own scripts unchanged.
 // The Supabase "anon" (publishable) key is meant to be public: the database rules protect the data.
@@ -7,10 +8,7 @@ interface Props {
   libs?: ("qr" | "chart")[];
 }
 const { title, libs = [] } = Astro.props;
-const CONFIG = {
-  SUPABASE_URL: import.meta.env.PUBLIC_SUPABASE_URL || "https://ormcvhuuzcxtvanstezh.supabase.co",
-  SUPABASE_ANON_KEY: import.meta.env.PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_To4uo8Yq1vEx904Pb7zXPQ_UPHr35QR",
-};
+const CONFIG = { SUPABASE_URL: SUPABASE_PUBLIC.url, SUPABASE_ANON_KEY: SUPABASE_PUBLIC.anonKey };
 ---
 
 <!doctype html>
@@ -30,6 +28,10 @@ const CONFIG = {
       nav.staff { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
       nav.staff a { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 14px; }
       nav.staff a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      nav.staff { flex-direction: column; gap: 8px; }
+      nav.staff .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      nav.staff .grp[hidden], nav.staff a[hidden] { display: none; }
+      nav.staff .grp-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); min-width: 92px; }
     </style>
     <script is:inline src="/attendance/vendor/supabase.js"></script>
     {libs.includes("qr") && <script is:inline src="/attendance/vendor/qrcode.js"></script>}

@@ -33,3 +33,10 @@
 ## U21 and masters page (added Dec 2026)
 
 - Filled Dec 2026. The trial form now accepts ages 8 to 16 only, since U21 and masters have no trial.
+
+## Coach and management pages (added Dec 2026)
+
+- In Supabase > SQL Editor, run `supabase/admin.sql`, then `supabase/roles.sql`. Existing logins keep working: managers become level 2, coaches level 1.
+- Create the two sample logins (`coach.demo`, `manager.demo`) with passwords you choose, as `supabase/sample_accounts.sql` explains, then run that file. Delete them before launch if you don't want them.
+- Set `SUPABASE_SERVICE_ROLE_KEY` in Vercel so `/admin/staff/` can add logins.
+- Test: sign in at `/staff/` as each sample login and check that the coach can't open `/admin/` pages.

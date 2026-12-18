@@ -35,3 +35,4 @@ input[type=text], input[type=email], input[type=time], input[type=search], selec
 .badge.none { background: var(--line); color: var(--ink2); }
 .msg { padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); margin: 10px 0; }
 .msg.err { background: var(--bad-bg); color: var(--bad); }
+.msg.ok { background: var(--good-bg); color: var(--good); }

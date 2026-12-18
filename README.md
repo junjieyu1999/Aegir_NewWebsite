@@ -108,17 +108,24 @@ The form collects children's names and ages. Keep the Supabase service-role key 
 
 The attendance app from the `aegir_attendance` repo now lives in this site, with the same database calls:
 
-| Page | Who | What |
+Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = management**. Staff sign in at `/staff/`, which sends coaches to `/attendance/` and management to `/admin/`.
+
+| Page | Level | What |
 |---|---|---|
 | `/attendance/check-in/` | Players (from the QR code) | Tap your name, type your birth year, done |
-| `/attendance/` | Coaches and managers | Open today's session, show the QR code, live roll call |
-| `/admin/` | Managers only | Admin home |
-| `/admin/attendance/` | Managers only | Attendance dashboard |
-| `/admin/trials/` | Managers only | Trial sign-ups from the website, with a status for each |
+| `/attendance/` | 1 | Open today's session, show the QR code, live roll call |
+| `/attendance/players/` | 1 | Player list with group and last session (no birth years) |
+| `/attendance/trials/` | 1 | Trial children from 3 days ago to 2 weeks ahead, mark who came (no parent contacts) |
+| `/admin/` | 2 | Management home |
+| `/admin/attendance/` | 2 | Attendance dashboard and CSV export |
+| `/admin/trials/` | 2 | All trial sign-ups with parent contacts, status, CSV export |
+| `/admin/players/` | 2 | Add, edit and archive players, CSV export |
+| `/admin/staff/` | 2 | Add logins, change a login's level, remove access |
 
-- Logins are the same staff usernames and passwords as before (Supabase Auth). "Admin" means role `manager` in the `staff` table.
-- The pages only show data after login. The database checks the role on every call, so the page code being public is fine.
-- Run `supabase/admin.sql` once in Supabase > SQL Editor so `/admin/trials/` can read sign-ups.
+- The database checks the caller's level on every call, so opening a level 2 page with a level 1 login shows "management only" and returns no data. The page code being public is fine.
+- Setup, in Supabase > SQL Editor: run `supabase/admin.sql`, then `supabase/roles.sql`. `roles.sql` turns the old text role into a level (`manager` becomes 2, anything else 1) and is safe to run again. Run it again after re-running `admin.sql`.
+- Sample accounts: see `supabase/sample_accounts.sql` (`coach.demo` is level 1, `manager.demo` is level 2). Choose their passwords yourself; never commit them.
+- Adding logins on `/admin/staff/` needs `SUPABASE_SERVICE_ROLE_KEY` set on the server (Vercel environment variables), the same key the trial form uses.
 - The Supabase URL and publishable (anon) key default to the attendance app's values. Override them with `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` if needed. Never put the service_role key in a `PUBLIC_` variable.
 - QR codes now point to `/attendance/check-in/` on this site. Old printed or shared links to the separate attendance site keep working only while that site stays up.
 - These pages are left out of the sitemap and blocked in robots.txt.

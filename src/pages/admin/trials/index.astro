@@ -1,6 +1,6 @@
 ---
 import Staff from "~/layouts/Staff.astro";
-import AdminNav from "~/components/AdminNav.astro";
+import StaffNav from "~/components/StaffNav.astro";
 ---
 
 <Staff title="Trial sign-ups">
@@ -16,21 +16,19 @@ import AdminNav from "~/components/AdminNav.astro";
 </style>
 <header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Trial sign-ups</h1></a><span class="who" id="who"></span></header>
 <main>
-<AdminNav current="trials" />
+<StaffNav current="signups" />
 <div id="app"><div class="card muted">Loading…</div></div>
 </main>
 <script is:inline>
 // Reads trial sign-ups through admin_trial_leads(), which the database only runs for managers
-// (see supabase/admin.sql). Status changes go through admin_set_trial_status().
+// (see supabase/roles.sql). Status changes go through admin_set_trial_status().
 const STATUS = [["new", "New"], ["contacted", "Contacted"], ["trial_booked", "Trial booked"], ["attended", "Attended"], ["joined", "Joined"], ["not_interested", "Not interested"]];
 const SWIM = { "not-yet": "Not yet swimming", learning: "Learning", comfortable: "Comfortable", strong: "Strong" };
 const fmtDay = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "None suit (WhatsApp them)";
 const fmtWhen = (iso) => new Date(iso).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
 let rows = [];
 
-startStaffPage("manager", async (role, email) => {
-  document.getElementById("adminnav").hidden = false;
-  $("#who").replaceChildren(`${email} · `, el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+startStaffPage("manager", async () => {
   await load();
 });
 
@@ -38,7 +36,7 @@ async function load() {
   const { data, error } = await sb.rpc("admin_trial_leads", { p_limit: 500 });
   if (error) {
     $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message,
-      el("p", { class: "small" }, "If this says the function doesn't exist, run supabase/admin.sql in Supabase first.")));
+      el("p", { class: "small" }, "If this says the function doesn't exist, run supabase/admin.sql and supabase/roles.sql in Supabase first.")));
     return;
   }
   rows = data || [];
@@ -47,7 +45,10 @@ async function load() {
       el("label", {}, "Show", el("select", { id: "f", onchange: draw },
         el("option", { value: "open" }, "Still to follow up"), el("option", { value: "all" }, "All sign-ups"),
         ...STATUS.map(([v, t]) => el("option", { value: v }, t)))),
-      el("label", {}, "Find", el("input", { id: "q", type: "search", placeholder: "Child, parent or email…", oninput: draw })))),
+      el("label", {}, "Find", el("input", { id: "q", type: "search", placeholder: "Child, parent or email…", oninput: draw })),
+      el("button", { onclick: () => downloadCsv(`aegir-trial-signups-${sgToday()}.csv`, rows.map(r => ({
+        received: r.created_at, child: r.child_name, age: r.child_age, parent: r.parent_name, whatsapp: r.whatsapp,
+        email: r.email || "", swimming: SWIM[r.swim_ability] || r.swim_ability, trial_date: r.trial_date || "", status: r.status, language: r.lang }))) }, "Download CSV"))),
     el("div", { class: "card" }, el("div", { class: "scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, ...["Received", "Child", "Parent", "WhatsApp", "Swimming", "Email", "Trial date", "Status"].map(t => el("th", {}, t)))),
       el("tbody", { id: "tbody" })))));

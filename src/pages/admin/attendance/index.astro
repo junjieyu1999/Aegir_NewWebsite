@@ -1,6 +1,6 @@
 ---
 import Staff from "~/layouts/Staff.astro";
-import AdminNav from "~/components/AdminNav.astro";
+import StaffNav from "~/components/StaffNav.astro";
 ---
 
 <Staff title="Attendance dashboard" libs={["chart"]}>
@@ -33,7 +33,7 @@ import AdminNav from "~/components/AdminNav.astro";
 </style>
 <header class="top"><h1>Attendance dashboard</h1><span class="who" id="who"></span></header>
 <main>
-<AdminNav current="attendance" />
+<StaffNav current="attendance" />
 <div id="app"><div class="card muted">Loading…</div></div></main>
 <script is:inline>
 let D = null, sortKey = "rate", sortDir = 1, open = new Set(), charts = {};
@@ -41,9 +41,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
 const fmtDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { day: "numeric", month: "short", timeZone: "UTC" });
 
-startStaffPage("manager", async (role, email) => {
-  document.getElementById("adminnav").hidden = false;
-  $("#who").replaceChildren(`${email} · `, el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+startStaffPage("manager", async () => {
   await loadData();
 });
 
@@ -54,6 +52,19 @@ async function loadData() {
   buildShell();
   update();
   setInterval(async () => { const r = await sb.rpc("dashboard_data"); if (!r.error) { D = r.data; update(); } }, 60000);
+}
+
+// One row per player per session in the chosen date range (cancelled sessions left out).
+function exportCsv() {
+  const from = $("#from").value, to = $("#to").value;
+  const name = Object.fromEntries(D.players.map(p => [p.id, p.name]));
+  const marks = new Map(D.attendance.map(a => [a.s + "|" + a.p, a.status]));
+  const rows = [];
+  for (const s of D.sessions.filter(s => !s.cancelled && s.date >= from && s.date <= to))
+    for (const p of D.players.filter(p => p.joined_on <= s.date))
+      rows.push({ date: s.date, player: name[p.id], status: marks.get(s.id + "|" + p.id) || "absent" });
+  if (!rows.length) { alert("No sessions in this date range."); return; }
+  downloadCsv(`aegir-attendance-${from}-to-${to}.csv`, rows);
 }
 
 function buildShell() {
@@ -67,7 +78,8 @@ function buildShell() {
       el("label", {}, "Show", el("select", { id: "scope", onchange: update },
         el("option", { value: "active" }, "Active players"), el("option", { value: "all" }, "All players"))),
       el("label", {}, "Players", el("select", { id: "watch", onchange: update },
-        el("option", { value: "all" }, "Everyone"), el("option", { value: "watch" }, "Watch-list only"))))),
+        el("option", { value: "all" }, "Everyone"), el("option", { value: "watch" }, "Watch-list only"))),
+      el("button", { onclick: exportCsv }, "Download CSV"))),
     el("div", { class: "tiles", id: "tiles" }),
     el("div", { class: "charts" },
       el("div", { class: "card" }, el("h2", {}, "Attendance rate by session"), el("div", { class: "chartbox" }, el("canvas", { id: "c1" }))),
