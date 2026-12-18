@@ -1,0 +1,38 @@
+---
+import Base from "~/layouts/Base.astro";
+import { achievements } from "~/data/site";
+// Masters results from the achievements list.
+const adultResults = achievements.flatMap((a) => a.items.filter((i) => /masters/i.test(i)).map((i) => `${a.year}: ${i}`));
+---
+
+<Base
+  title="U21 and Masters Water Polo in Singapore | Aegir"
+  description="U21 and masters water polo in Singapore for young adults, adults and former players. Train at Bishan and Tampines with Aegir Water Polo Club."
+  path="/u21-and-masters/"
+  alt="/zh/u21-and-masters/"
+  crumbs={[{ name: "U21 & Masters" }]}
+>
+<section class="hero hero-sm"><div class="wrap hero-in"><div>
+<h1>U21 and masters water polo in Singapore</h1>
+<p class="lead"><strong>Aegir's U21 and masters groups are for young adults, adults and former players who want to keep playing.</strong> Train for matches, stay fit and play as part of a team.</p>
+<div class="actions"><a class="btn btn-lg" href="https://wa.me/6598712532">WhatsApp us to join</a><a class="btn btn-ghost btn-lg" href="/schedule-and-pricing/">Schedule and fees</a></div></div><img class="photo" src="/images/match-pass-1200.webp" srcset="/images/match-pass-640.webp 640w, /images/match-pass-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="900" alt="An Aegir player reaching for the ball during a match" decoding="async" loading="eager" fetchpriority="high" /></div><svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c120-40 240-40 360 0s240 40 360 0 240-40 360 0 240 40 360 0v40H0z" fill="currentColor"/></svg></section>
+
+<section class="sec"><div class="wrap narrow">
+<h2>Which group is for me?</h2>
+<div class="grid2">
+<article class="card"><h3>U21</h3><p>For players under 21 who want to keep going after U16. Train with older players and build towards competitive match play.</p><p><span class="todo">[TODO: who can join U21 (age range, experience needed), and which competitions U21 plays in]</span></p></article>
+<article class="card"><h3>Masters</h3><p>For adults and former players. A friendly, active group that trains together and competes in masters events.</p><p><span class="todo">[TODO: minimum age, whether complete beginners can join, and how often masters play matches]</span></p></article>
+</div>
+<h2>Where and when</h2>
+<div class="grid2"><article class="card"><h3>Bishan Swimming Complex</h3><p>1 Bishan Street 14, Singapore 579778</p><p><strong>Tuesday and Friday, 7–9pm</strong></p><p><a class="more" href="/pools/bishan/">Pool details and map →</a></p></article><article class="card"><h3>Tampines Hub</h3><p>1 Tampines Walk, Singapore 528523</p><p><strong>Sunday, 12–2pm</strong></p><p><a class="more" href="/pools/tampines/">Pool details and map →</a></p></article></div>
+<p><span class="todo">[TODO: which of these sessions U21 and masters attend]</span></p>
+<h2>Masters results</h2>
+<ul class="ticks">{adultResults.map((r) => <li>{r}</li>)}</ul>
+<h2>How to join</h2>
+<p>Message us on WhatsApp and we'll tell you which session to come to. <span class="todo">[TODO: confirm whether adults can also take the free 1-hour trial]</span></p>
+<h2>Fees</h2>
+<p>U21 and masters fees are on the <a href="/schedule-and-pricing/">schedule and pricing page</a>.</p>
+<p>Younger players? See <a href="/kids-water-polo/">U12</a> and <a href="/teens-water-polo/">U16</a>.</p>
+</div></section>
+<section class="cta-band"><div class="wrap"><h2>Get back in the water</h2><a class="btn btn-lg btn-dark" href="https://wa.me/6598712532">WhatsApp us</a></div></section>
+</Base>

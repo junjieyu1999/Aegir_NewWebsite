@@ -38,3 +38,7 @@
 - Coaches to confirm the yellow TODO notes in the parent FAQs (`faqs` in `src/data/site.ts`) and on the U12 and U16 pages: session flow, children per coach and pool supervision, any minimum swimming standard, and who decides when a player moves up.
 - Native speaker to review the new Chinese U12 and U16 pages.
 - Fees now appear only on the schedule and pricing pages; other pages link there.
+
+## U21 and masters page (added Dec 2026)
+
+- Fill the TODO notes on `/u21-and-masters/` and `/zh/u21-and-masters/`: who can join U21, masters minimum age and whether beginners can join, which sessions each group attends, and whether adults can take the free trial (the trial form is written for children).

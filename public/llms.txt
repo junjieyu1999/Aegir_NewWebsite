@@ -23,6 +23,7 @@ Fees for every group, and the one-time costs for new members, are on https://aeg
 ## Key pages
 - U12 (kids): https://aegirwaterpolo.com/kids-water-polo/
 - U16 (teens): https://aegirwaterpolo.com/teens-water-polo/
+- U21 and masters (adults): https://aegirwaterpolo.com/u21-and-masters/
 - FAQ: https://aegirwaterpolo.com/faq/
 - Coaches: https://aegirwaterpolo.com/coaches/
-- Chinese version: https://aegirwaterpolo.com/zh/ (U12: /zh/kids-water-polo/, U16: /zh/teens-water-polo/)
+- Chinese version: https://aegirwaterpolo.com/zh/ (U12: /zh/kids-water-polo/, U16: /zh/teens-water-polo/, U21 and masters: /zh/u21-and-masters/)

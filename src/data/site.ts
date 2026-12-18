@@ -135,6 +135,7 @@ export const navEn: [string, string][] = [
   ["/", "Home"],
   ["/kids-water-polo/", "U12"],
   ["/teens-water-polo/", "U16"],
+  ["/u21-and-masters/", "U21 & Masters"],
   ["/schedule-and-pricing/", "Schedule & pricing"],
   ["/coaches/", "Coaches"],
   ["/faq/", "FAQ"],
@@ -143,6 +144,7 @@ export const navZh: [string, string][] = [
   ["/zh/", "首页"],
   ["/zh/kids-water-polo/", "U12"],
   ["/zh/teens-water-polo/", "U16"],
+  ["/zh/u21-and-masters/", "U21 与成人组"],
   ["/zh/free-trial/", "免费体验"],
   ["/zh/schedule-and-pricing/", "时间表与收费"],
 ];
