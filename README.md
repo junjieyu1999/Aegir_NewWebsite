@@ -120,7 +120,7 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 | `/admin/attendance/` | 2 | Attendance dashboard and CSV export |
 | `/admin/trials/` | 2 | All trial sign-ups with parent contacts, status, CSV export |
 | `/admin/players/` | 2 | Add, edit and archive players, CSV export |
-| `/attendance/plans/` | 1 | Month goal per group, a plan before each session, a how-it-went note after |
+| `/attendance/plans/` | 1 | Quick check-in after each session, month goal per group, optional full plan, monthly notes from management |
 | `/admin/reports/` | 2 | AI-written monthly report drafts per group (management and parents), to edit and save |
 | `/admin/staff/` | 2 | Add logins, change a login's level, remove access |
 
@@ -132,10 +132,11 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 - QR codes now point to `/attendance/check-in/` on this site. Old printed or shared links to the separate attendance site keep working only while that site stays up.
 - These pages are left out of the sitemap and blocked in robots.txt.
 
-## Training plans and monthly reports (added Dec 2026)
+## Check-ins, month goals and monthly reports (added Dec 2026)
 
-- Coaches fill in the month goal (goal, 3 ways we'll know, 4 weekly themes) and a session plan before each session (date, group, theme from that month, goal, six timed blocks), then a short "how did it go" note afterwards, at `/attendance/plans/`.
-- "Check and tidy" sends the entry to `/api/plans/tidy/`, which asks Claude Haiku 5.5 to tidy the wording and flag gaps. The coach sees the tidied text next to their own and picks which to save. What they typed is kept in the `raw` column.
-- At `/admin/reports/`, management picks a month and group and presses "Write drafts". `/api/admin/report/` sends the month goal, plans, notes and attendance counts to Claude Opus 5.5 and saves two drafts: one for management and one for parents. Player names are replaced with "a player" before anything is sent.
-- Setup: run `supabase/plans.sql` after `roles.sql`, and set `ANTHROPIC_API_KEY` in Vercel. Without the key, plans still save as typed and the report button says the AI is off.
+- After each session a coach leaves a quick check-in at `/attendance/plans/`: group, date, theme (from the month's 4 themes), a 1–5 rating and a few lines on how it went. They can dictate with the phone keyboard's microphone; the site doesn't record audio.
+- "Tidy and save" sends it to `/api/plans/tidy/`, where Claude Haiku 5.5 sorts it into one win, one concern and other notes. The coach sees that next to what they wrote and picks which to save. What they typed is kept in the `raw` column.
+- Each group's coaches set their own month goal (goal, 3 ways we'll know, 4 weekly themes). A full 120-minute session plan (six timed blocks, 15/15/35/35/12/8 by default) is still there but optional.
+- At `/admin/reports/`, management picks a month and group and presses "Write drafts". `/api/admin/report/` sends the month goal, check-ins, any full plans and attendance counts to Claude Opus 5.5 and saves three drafts: for management, for the group's coaches and for parents. Player names are replaced with "a player" and coach names aren't sent. Coaches read their note under "Summaries" once management saves the report as final.
+- Setup: run `supabase/plans.sql` after `roles.sql` (it is safe to run again, and upgrades the first version), and set `ANTHROPIC_API_KEY` in Vercel. Without the key, check-ins still save as typed and the report button says the AI is off.
 - Cost: a tidy-up is a fraction of a cent; a monthly report is a few cents per group.

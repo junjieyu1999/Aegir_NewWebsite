@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { ai, caller, json, stripNames, writeReport } from "~/lib/plansAi";
 
 // Writes the monthly report drafts for one group (management only) and saves them as drafts.
-// The model gets the month goal, plans, coach notes and attendance counts, with player names removed.
+// The model gets the month goal, coach check-ins, any session plans and attendance counts, with player names removed.
 export const prerender = false;
 
 const SQUADS = ["U12", "U16", "U21", "Masters"];
@@ -29,7 +29,9 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const { report: _old, ...input } = data as Record<string, unknown>;
   const plans = (input.plans as unknown[]) ?? [];
-  if (!input.goal && !plans.length) return json(400, { error: `No month goal or session plans for ${squad} in that month yet.` });
+  const checkins = (input.checkins as unknown[]) ?? [];
+  if (!input.goal && !plans.length && !checkins.length)
+    return json(400, { error: `No month goal or check-ins for ${squad} in that month yet.` });
   const safe = stripNames(input, (names as string[]) ?? []);
 
   let r;
@@ -44,9 +46,9 @@ export const POST: APIRoute = async ({ request }) => {
   }
   if (!r) return json(503, { error: "AI reports are off." });
 
-  const stats = { plans: plans.length, attendance: input.attendance, generated_at: new Date().toISOString() };
+  const stats = { checkins: checkins.length, plans: plans.length, attendance: input.attendance, generated_at: new Date().toISOString() };
   const { error: saveErr } = await who.sb.rpc("admin_save_report", {
-    p_month: month, p_squad: squad, p_management: r.management_report, p_parents: r.parent_summary,
+    p_month: month, p_squad: squad, p_management: r.management_report, p_coaches: r.coach_summary, p_parents: r.parent_summary,
     p_stats: stats, p_model: r.model, p_status: "draft",
   });
   if (saveErr) {

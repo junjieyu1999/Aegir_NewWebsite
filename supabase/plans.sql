@@ -1,9 +1,11 @@
--- Aegir training plans and monthly reports.
--- Run once in Supabase > SQL Editor, after roles.sql. Safe to run again.
+-- Aegir coach check-ins, month goals and monthly reports.
+-- Run in Supabase > SQL Editor, after roles.sql. Safe to run again, including over an earlier
+-- version of this file.
 --
---   * Coaches (level 1) write a month goal per group and a plan before each session,
---     then an optional "how did it go" note afterwards.
+--   * Coaches (level 1) set their group's month goal, and after each session send a quick
+--     check-in: theme, a 1-5 rating, one win, one concern. A full session plan is optional.
 --   * Management (level 2) reads everything and saves the monthly report drafts.
+--   * Coaches see the coach summary for their own groups once management marks a report final.
 --   * Pages reach these tables only through the functions below, which check the level.
 --     The tables have row-level security on and no direct grants.
 
@@ -32,17 +34,17 @@ create table if not exists public.session_plans (
   week smallint not null check (week between 1 and 4),
   theme text,
   goal text not null check (length(btrim(goal)) > 0),
-  warmup_min smallint not null default 10 check (warmup_min between 0 and 120),
+  warmup_min smallint not null default 15 check (warmup_min between 0 and 180),
   warmup text,
-  opener_min smallint not null default 10 check (opener_min between 0 and 120),
+  opener_min smallint not null default 15 check (opener_min between 0 and 180),
   opener text,
-  skills_min smallint not null default 20 check (skills_min between 0 and 120),
+  skills_min smallint not null default 35 check (skills_min between 0 and 180),
   skills text,
-  game_min smallint not null default 20 check (game_min between 0 and 120),
+  game_min smallint not null default 35 check (game_min between 0 and 180),
   game text,
-  fitness_min smallint not null default 8 check (fitness_min between 0 and 120),
+  fitness_min smallint not null default 12 check (fitness_min between 0 and 180),
   fitness text,
-  review_min smallint not null default 7 check (review_min between 0 and 120),
+  review_min smallint not null default 8 check (review_min between 0 and 180),
   review text,
   raw jsonb,                                                      -- what the coach typed, before any tidy-up
   ai_flags text[] not null default '{}',
@@ -54,12 +56,37 @@ create table if not exists public.session_plans (
   unique (session_date, squad)
 );
 create index if not exists session_plans_date_idx on public.session_plans (session_date);
+-- Sessions run 120 minutes (an earlier version of this file used 75).
+alter table public.session_plans
+  alter column warmup_min set default 15, alter column opener_min set default 15,
+  alter column skills_min set default 35, alter column game_min set default 35,
+  alter column fitness_min set default 12, alter column review_min set default 8;
+
+-- The quick check-in after a session. One per coach, group and date.
+create table if not exists public.session_checkins (
+  id uuid primary key default gen_random_uuid(),
+  session_date date not null,
+  squad text not null check (squad in ('U12', 'U16', 'U21', 'Masters')),
+  theme text,
+  rating smallint not null check (rating between 1 and 5),        -- how it went, 1 to 5
+  win text,
+  concern text,
+  notes text,
+  raw jsonb,                                                      -- what the coach typed, before any tidy-up
+  ai_flags text[] not null default '{}',
+  coach_email text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (session_date, squad, coach_email)
+);
+create index if not exists session_checkins_date_idx on public.session_checkins (session_date);
 
 create table if not exists public.monthly_reports (
   id uuid primary key default gen_random_uuid(),
   month date not null check (extract(day from month) = 1),
   squad text not null check (squad in ('U12', 'U16', 'U21', 'Masters')),
   management_report text not null default '',
+  coach_summary text not null default '',
   parent_summary text not null default '',
   stats jsonb,                                                    -- the figures the draft was written from
   model text,
@@ -70,10 +97,13 @@ create table if not exists public.monthly_reports (
   unique (month, squad)
 );
 
+alter table public.monthly_reports add column if not exists coach_summary text not null default '';
+
 alter table public.month_goals enable row level security;
+alter table public.session_checkins enable row level security;
 alter table public.session_plans enable row level security;
 alter table public.monthly_reports enable row level security;
-revoke all on public.month_goals, public.session_plans, public.monthly_reports from public, anon, authenticated;
+revoke all on public.month_goals, public.session_plans, public.session_checkins, public.monthly_reports from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. Helpers
@@ -180,6 +210,62 @@ begin
 end;
 $$;
 
+-- Quick check-in after a session. Saving again for the same date and group updates it.
+create or replace function public.coach_save_checkin(
+  p_date date, p_squad text, p_theme text, p_rating int,
+  p_win text, p_concern text, p_notes text,
+  p_raw jsonb default null, p_flags text[] default '{}')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  perform public.require_level(1);
+  insert into public.session_checkins as c (session_date, squad, theme, rating, win, concern, notes, raw, ai_flags, coach_email)
+  values (p_date, p_squad, nullif(btrim(p_theme), ''), p_rating, nullif(btrim(p_win), ''), nullif(btrim(p_concern), ''),
+          nullif(btrim(p_notes), ''), p_raw, coalesce(p_flags, '{}'), public.my_email())
+  on conflict (session_date, squad, coach_email) do update set
+    theme = excluded.theme, rating = excluded.rating, win = excluded.win, concern = excluded.concern,
+    notes = excluded.notes, raw = coalesce(excluded.raw, c.raw), ai_flags = excluded.ai_flags, updated_at = now()
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Check-ins between two dates (all groups), so coaches can see what the others worked on.
+create or replace function public.coach_checkins(p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.require_level(1);
+  return coalesce((select jsonb_agg((to_jsonb(c) - 'raw')
+                                    || jsonb_build_object('mine', c.coach_email = public.my_email())
+                                    order by c.session_date desc, c.squad)
+                   from public.session_checkins c
+                   where c.session_date between p_from and p_to), '[]'::jsonb);
+end;
+$$;
+
+-- Coach summaries that management has marked final, for the groups this coach worked with that
+-- month (wrote the month goal, a check-in or a plan). Management sees all of them.
+create or replace function public.coach_my_summaries()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_me text := public.my_email();
+begin
+  perform public.require_level(1);
+  return coalesce((select jsonb_agg(jsonb_build_object('month', r.month, 'squad', r.squad,
+                                    'coach_summary', r.coach_summary, 'updated_at', r.updated_at)
+                                    order by r.month desc, r.squad)
+    from public.monthly_reports r
+    where r.status = 'final' and r.coach_summary <> ''
+      and r.month > current_date - interval '13 months'
+      and (public.is_manager()
+           or exists (select 1 from public.month_goals g where g.month = r.month and g.squad = r.squad and g.written_by = v_me)
+           or exists (select 1 from public.session_checkins c where c.squad = r.squad and c.coach_email = v_me
+                        and c.session_date >= r.month and c.session_date < (r.month + interval '1 month')::date)
+           or exists (select 1 from public.session_plans s where s.squad = r.squad and s.coach_email = v_me
+                        and s.session_date >= r.month and s.session_date < (r.month + interval '1 month')::date))
+  ), '[]'::jsonb);
+end;
+$$;
+
 -- "How did it go" note after the session.
 create or replace function public.coach_save_reflection(p_id uuid, p_text text)
 returns void language plpgsql security definer set search_path = public as $$
@@ -221,6 +307,13 @@ begin
                from public.session_plans s
                where s.squad = p_squad and s.session_date >= v_month
                  and s.session_date < (v_month + interval '1 month')::date), '[]'::jsonb),
+    'checkins', coalesce((select jsonb_agg(jsonb_build_object(
+                 'date', c.session_date, 'week', public.plan_week(c.session_date), 'theme', c.theme,
+                 'rating_1_to_5', c.rating, 'win', c.win, 'concern', c.concern, 'notes', c.notes)
+                 order by c.session_date)
+               from public.session_checkins c
+               where c.squad = p_squad and c.session_date >= v_month
+                 and c.session_date < (v_month + interval '1 month')::date), '[]'::jsonb),
     'attendance', jsonb_build_object(
       'players_in_group', (select count(*) from public.players p where p.active and p.squad = p_squad),
       'sessions', coalesce((select jsonb_agg(jsonb_build_object(
@@ -237,18 +330,20 @@ end;
 $$;
 
 -- Saves (or replaces) the drafts for one month and group.
+drop function if exists public.admin_save_report(date, text, text, text, jsonb, text, text);  -- earlier version
 create or replace function public.admin_save_report(
-  p_month date, p_squad text, p_management text, p_parents text,
+  p_month date, p_squad text, p_management text, p_coaches text, p_parents text,
   p_stats jsonb default null, p_model text default null, p_status text default 'draft')
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid;
 begin
   perform public.require_level(2);
-  insert into public.monthly_reports as r (month, squad, management_report, parent_summary, stats, model, status, updated_by)
-  values (date_trunc('month', p_month)::date, p_squad, coalesce(p_management, ''), coalesce(p_parents, ''),
+  insert into public.monthly_reports as r (month, squad, management_report, coach_summary, parent_summary, stats, model, status, updated_by)
+  values (date_trunc('month', p_month)::date, p_squad, coalesce(p_management, ''), coalesce(p_coaches, ''), coalesce(p_parents, ''),
           p_stats, p_model, coalesce(p_status, 'draft'), public.my_email())
   on conflict (month, squad) do update set
-    management_report = excluded.management_report, parent_summary = excluded.parent_summary,
+    management_report = excluded.management_report, coach_summary = excluded.coach_summary,
+    parent_summary = excluded.parent_summary,
     stats = coalesce(excluded.stats, r.stats), model = coalesce(excluded.model, r.model),
     status = excluded.status, updated_by = excluded.updated_by, updated_at = now()
   returning id into v_id;
@@ -278,8 +373,11 @@ begin
     'coach_session_plans(date,date)',
     'coach_save_session_plan(date,text,text,text,integer,text,integer,text,integer,text,integer,text,integer,text,integer,text,jsonb,text[])',
     'coach_save_reflection(uuid,text)',
+    'coach_save_checkin(date,text,text,integer,text,text,text,jsonb,text[])',
+    'coach_checkins(date,date)',
+    'coach_my_summaries()',
     'admin_report_data(date,text)',
-    'admin_save_report(date,text,text,text,jsonb,text,text)',
+    'admin_save_report(date,text,text,text,text,jsonb,text,text)',
     'admin_player_names()'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
