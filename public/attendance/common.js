@@ -107,3 +107,25 @@ function showLogin(app) {
 }
 
 async function signOut() { await sb.auth.signOut(); location.reload(); }
+
+// POSTs JSON to one of this site's staff API routes with the signed-in user's token.
+// Returns { ok, status, data }.
+async function staffPost(url, body) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return { ok: false, status: 401, data: { error: "Please sign in again." } };
+  try {
+    const res = await fetch(url, { method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify(body) });
+    let data = {};
+    try { data = await res.json(); } catch { /* not JSON */ }
+    return { ok: res.ok, status: res.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, data: { error: "Could not reach the server." } };
+  }
+}
+
+const SQUADS = ["U12", "U16", "U21", "Masters"];
+// Week of the month, as the database counts it: days 1-7 = 1 … 22 onwards = 4 (checkpoint).
+function planWeek(isoDate) { return Math.min(4, Math.floor((Number(isoDate.slice(8, 10)) - 1) / 7) + 1); }
+function monthStart(iso) { return iso.slice(0, 7) + "-01"; }

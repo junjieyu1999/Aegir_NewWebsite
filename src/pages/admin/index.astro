@@ -27,12 +27,14 @@ startStaffPage("manager", () => {
       tile("/admin/attendance/", "Attendance dashboard", "Attendance rates, sessions, players who have missed 2 or more in a row, and a CSV download."),
       tile("/admin/trials/", "Trial sign-ups", "Every trial booking with parent contacts and follow-up status, and a CSV download."),
       tile("/admin/players/", "Players and groups", "Add players, set their group and birth year, or archive players who have left."),
+      tile("/admin/reports/", "Monthly reports", "AI-written drafts of each group's monthly report, one for management and one for parents, to check and edit."),
       tile("/admin/staff/", "Staff logins", "Add coach and management logins, change a level, or remove access.")),
     el("h3", { class: "sub" }, "Coach pages"),
     el("div", { class: "tiles" },
       tile("/attendance/", "Today's session", "Open today's session and show the QR code for players to check in."),
       tile("/attendance/players/", "Players", "Who trains in each group and when they last came."),
-      tile("/attendance/trials/", "Trials this week", "Trial children coming soon, and marking who attended.")));
+      tile("/attendance/trials/", "Trials this week", "Trial children coming soon, and marking who attended."),
+      tile("/attendance/plans/", "Training plans", "Month goals, session plans and how-it-went notes from the coaches.")));
 });
 </script>
 </Staff>

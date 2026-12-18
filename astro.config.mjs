@@ -7,7 +7,7 @@ const site = process.env.PUBLIC_SITE_URL || "https://aegirwaterpolo.com";
 export default defineConfig({
   site,
   output: "static", // pages are static; only /api/trial runs on demand (see src/pages/api/trial.ts)
-  adapter: vercel(),
+  adapter: vercel({ maxDuration: 60 }), // the AI monthly report can take ~30s
   trailingSlash: "always",
   build: { format: "directory" },
   integrations: [

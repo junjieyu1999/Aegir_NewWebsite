@@ -1,0 +1,109 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Monthly reports">
+<style is:inline>
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+  textarea.report { min-height: 280px; }
+  textarea.parents { min-height: 160px; }
+  .plan { border-top: 1px solid var(--line); padding: 8px 0; }
+  .plan:first-of-type { border-top: 0; }
+  .b { white-space: pre-wrap; margin: 2px 0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .stat { display: inline-block; margin-right: 18px; }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Monthly reports</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="reports" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 2 only. admin_report_data() gives the month goal, session plans, coach notes and attendance
+// counts for one group. "Write drafts" asks the server's AI model for a management report and a
+// parent summary (player names are removed first) and saves both as drafts to edit here.
+const fmtDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const errBox = (m) => el("div", { class: "msg err" }, m);
+
+startStaffPage("manager", () => {
+  // Default to last month in the first week of a month, when its report is due; otherwise this month.
+  const t = sgToday();
+  const d = new Date(t.slice(0, 7) + "-15T12:00:00Z");
+  if (Number(t.slice(8, 10)) <= 7) d.setUTCMonth(d.getUTCMonth() - 1);
+  const month = el("input", { type: "month", value: d.toISOString().slice(0, 7) });
+  const squad = el("select", {}, SQUADS.map((s) => el("option", { value: s }, s)));
+  const body = el("div");
+  const load = () => show(body, month.value, squad.value);
+  month.addEventListener("change", load);
+  squad.addEventListener("change", load);
+  $("#app").replaceChildren(
+    el("div", { class: "card grid2" },
+      el("div", {}, el("label", { class: "f" }, "Month"), month),
+      el("div", {}, el("label", { class: "f" }, "Group"), squad)),
+    body);
+  load();
+});
+
+async function show(body, month, squad) {
+  if (!month) return;
+  body.replaceChildren(el("div", { class: "card muted" }, "Loading…"));
+  const { data, error } = await sb.rpc("admin_report_data", { p_month: month + "-01", p_squad: squad });
+  if (error) { body.replaceChildren(el("div", { class: "card" }, errBox("Could not load: " + error.message))); return; }
+  const goal = data.goal, plans = data.plans || [], att = data.attendance || {}, rep = data.report;
+  const sessions = att.sessions || [];
+  const avg = sessions.length ? Math.round(sessions.reduce((t, s) => t + s.came, 0) / sessions.length * 10) / 10 : null;
+  const noted = plans.filter((p) => p.how_it_went).length;
+
+  const mgmt = el("textarea", { class: "report" }, rep ? rep.management_report : "");
+  const parents = el("textarea", { class: "parents" }, rep ? rep.parent_summary : "");
+  const msg = el("div");
+  const state = el("span", { class: "muted" }, rep ? `${rep.status === "final" ? "Final" : "Draft"}, last saved ${new Date(rep.updated_at).toLocaleString("en-SG")} by ${rep.updated_by.split("@")[0]}` : "No drafts yet.");
+  const write = el("button", { class: "primary", onclick: async () => {
+    if ((mgmt.value || parents.value) && !confirm("Write new drafts? This replaces the text in both boxes.")) return;
+    write.disabled = true;
+    msg.replaceChildren(el("div", { class: "msg" }, "Writing the drafts. This can take up to a minute…"));
+    const r = await staffPost("/api/admin/report/", { month, squad });
+    write.disabled = false;
+    if (!r.ok) { msg.replaceChildren(errBox(r.data.error || "Could not write the drafts.")); return; }
+    mgmt.value = r.data.management_report; parents.value = r.data.parent_summary;
+    msg.replaceChildren(r.data.saved ? el("div", { class: "msg ok" }, "Drafts written and saved. Check them before sharing anything.") : errBox(r.data.error));
+  } }, rep ? "Write new drafts" : "Write drafts");
+  const saveAs = (status) => async (e) => {
+    e.target.disabled = true;
+    const { error } = await sb.rpc("admin_save_report", { p_month: month + "-01", p_squad: squad, p_management: mgmt.value, p_parents: parents.value, p_status: status });
+    e.target.disabled = false;
+    msg.replaceChildren(error ? errBox("Could not save: " + error.message) : el("div", { class: "msg ok" }, status === "final" ? "Saved and marked final." : "Saved."));
+  };
+  const copy = (ta) => async () => { try { await navigator.clipboard.writeText(ta.value); msg.replaceChildren(el("div", { class: "msg ok" }, "Copied.")); } catch { ta.select(); } };
+
+  body.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, `${squad}, ${month}`),
+      goal ? el("p", {}, el("strong", {}, "Month goal: "), goal.goal) : el("div", { class: "msg" }, "No month goal for this group and month. Coaches add it on the Training plans page."),
+      goal ? el("ul", {}, [goal.measure_1, goal.measure_2, goal.measure_3].filter(Boolean).map((m) => el("li", {}, m))) : null,
+      el("p", {},
+        el("span", { class: "stat" }, el("strong", {}, plans.length), " session plans"),
+        el("span", { class: "stat" }, el("strong", {}, noted), " with a how-it-went note"),
+        el("span", { class: "stat" }, el("strong", {}, sessions.length), " sessions held"),
+        el("span", { class: "stat" }, el("strong", {}, avg ?? "–"), ` came on average (of ${att.players_in_group ?? 0} in ${squad})`))),
+    el("div", { class: "card" },
+      el("h2", {}, "Report drafts"),
+      el("p", { class: "muted" }, "The AI writes from the goal, plans, notes and attendance counts. Player names are removed before anything is sent. Edit freely, then save."),
+      el("div", { class: "actions" }, write, state), msg,
+      el("label", { class: "f" }, "For management"), mgmt,
+      el("div", { class: "actions" }, el("button", { onclick: copy(mgmt) }, "Copy")),
+      el("label", { class: "f" }, "For parents"), parents,
+      el("div", { class: "actions" }, el("button", { onclick: copy(parents) }, "Copy"),
+        el("button", { onclick: saveAs("draft") }, "Save draft"),
+        el("button", { onclick: saveAs("final") }, "Save as final"))),
+    el("div", { class: "card" },
+      el("h2", {}, "Session plans this month"),
+      plans.length ? plans.map((p) => el("div", { class: "plan" },
+        el("strong", {}, `${fmtDay(p.date)} · week ${p.week}${p.theme ? " · " + p.theme : ""}`),
+        el("p", { class: "b" }, "Goal: " + p.goal),
+        el("details", {}, el("summary", {}, "Blocks"), (p.blocks || []).map((b) => el("p", { class: "b" }, `${b.block} (${b.minutes}): ${b.plan || "–"}`))),
+        el("p", { class: "b muted" }, p.how_it_went ? "How it went: " + p.how_it_went : "No how-it-went note.")))
+      : el("p", { class: "muted" }, "No plans yet.")));
+}
+</script>
+</Staff>

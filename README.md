@@ -120,6 +120,8 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 | `/admin/attendance/` | 2 | Attendance dashboard and CSV export |
 | `/admin/trials/` | 2 | All trial sign-ups with parent contacts, status, CSV export |
 | `/admin/players/` | 2 | Add, edit and archive players, CSV export |
+| `/attendance/plans/` | 1 | Month goal per group, a plan before each session, a how-it-went note after |
+| `/admin/reports/` | 2 | AI-written monthly report drafts per group (management and parents), to edit and save |
 | `/admin/staff/` | 2 | Add logins, change a login's level, remove access |
 
 - The database checks the caller's level on every call, so opening a level 2 page with a level 1 login shows "management only" and returns no data. The page code being public is fine.
@@ -129,3 +131,11 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 - The Supabase URL and publishable (anon) key default to the attendance app's values. Override them with `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` if needed. Never put the service_role key in a `PUBLIC_` variable.
 - QR codes now point to `/attendance/check-in/` on this site. Old printed or shared links to the separate attendance site keep working only while that site stays up.
 - These pages are left out of the sitemap and blocked in robots.txt.
+
+## Training plans and monthly reports (added Dec 2026)
+
+- Coaches fill in the month goal (goal, 3 ways we'll know, 4 weekly themes) and a session plan before each session (date, group, theme from that month, goal, six timed blocks), then a short "how did it go" note afterwards, at `/attendance/plans/`.
+- "Check and tidy" sends the entry to `/api/plans/tidy/`, which asks Claude Haiku 5.5 to tidy the wording and flag gaps. The coach sees the tidied text next to their own and picks which to save. What they typed is kept in the `raw` column.
+- At `/admin/reports/`, management picks a month and group and presses "Write drafts". `/api/admin/report/` sends the month goal, plans, notes and attendance counts to Claude Opus 5.5 and saves two drafts: one for management and one for parents. Player names are replaced with "a player" before anything is sent.
+- Setup: run `supabase/plans.sql` after `roles.sql`, and set `ANTHROPIC_API_KEY` in Vercel. Without the key, plans still save as typed and the report button says the AI is off.
+- Cost: a tidy-up is a fraction of a cent; a monthly report is a few cents per group.
