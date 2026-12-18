@@ -16,14 +16,49 @@
 alter table public.staff add column if not exists level smallint;
 
 do $$
+declare
+  pol record;
+  saved jsonb := '[]'::jsonb;
 begin
   -- Only on the first run: copy the old text role into the new level, then make role derived.
   if exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'staff' and column_name = 'role'
                and is_generated = 'NEVER') then
     update public.staff set level = case role when 'manager' then 2 else 1 end where level is null;
+
+    -- Row-level security policies that read staff.role (for example "managers read leads" on
+    -- trial_leads) block dropping the column. Save each one, drop it, and put it back unchanged
+    -- once role exists again as a copy of level, so those tables keep the same rules.
+    for pol in
+      select distinct p.schemaname, p.tablename, p.policyname, p.permissive, p.roles, p.cmd,
+             p.qual, p.with_check
+      from pg_depend d
+      join pg_policy pp on d.classid = 'pg_policy'::regclass and d.objid = pp.oid
+      join pg_class c on c.oid = pp.polrelid
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_policies p on p.schemaname = n.nspname and p.tablename = c.relname and p.policyname = pp.polname
+      where d.refobjid = 'public.staff'::regclass
+        and d.refobjsubid = (select attnum from pg_attribute
+                             where attrelid = 'public.staff'::regclass and attname = 'role')
+    loop
+      saved := saved || jsonb_build_object(
+        'sql', format('create policy %I on %I.%I as %s for %s to %s%s%s',
+                      pol.policyname, pol.schemaname, pol.tablename, pol.permissive, pol.cmd,
+                      (select string_agg(case when r = 'public' then 'public' else quote_ident(r::text) end, ', ')
+                         from unnest(pol.roles) r),
+                      case when pol.qual is not null then ' using (' || pol.qual || ')' else '' end,
+                      case when pol.with_check is not null then ' with check (' || pol.with_check || ')' else '' end));
+      execute format('drop policy %I on %I.%I', pol.policyname, pol.schemaname, pol.tablename);
+    end loop;
+
     alter table public.staff drop constraint if exists staff_role_check;
-    alter table public.staff drop column role;
+    alter table public.staff drop column role;  -- fails with a clear message if a view still uses it
+    alter table public.staff add column role text
+      generated always as (case level when 2 then 'manager' else 'coach' end) stored;
+
+    for pol in select value->>'sql' as sql from jsonb_array_elements(saved) loop
+      execute pol.sql;
+    end loop;
   end if;
 end $$;
 
