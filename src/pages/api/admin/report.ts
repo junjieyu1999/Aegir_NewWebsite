@@ -6,7 +6,8 @@ import { ai, caller, json, stripNames, writeReport } from "~/lib/plansAi";
 // The model gets the month goal, coach check-ins, any session plans and attendance counts, with player names removed.
 export const prerender = false;
 
-const SQUADS = ["U12", "U16", "U21", "Masters"];
+// Matches squad_ok() in supabase/roles.sql. Plain "U12" is for months before the split.
+const SQUADS = ["U12 Beginner", "U12 Intermediate", "U12", "U16", "U21", "Masters"];
 
 export const POST: APIRoute = async ({ request }) => {
   const who = await caller(request, 2);

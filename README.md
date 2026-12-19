@@ -134,6 +134,8 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 
 ## Check-ins, month goals and monthly reports (added Dec 2026)
 
+- Groups: U12 Beginner, U12 Intermediate, U16, U21 and Masters. The list lives in `squad_ok()` in `supabase/roles.sql` (copied into `plans.sql`) and `SQUADS` in `public/attendance/common.js`. Plain "U12" is still allowed for players not placed yet and for records from before the split.
+
 - After each session a coach leaves a quick check-in at `/attendance/plans/`: group, date, theme (from the month's 4 themes), a 1–5 rating and a few lines on how it went. They can talk instead of typing in two ways: the phone keyboard's microphone (stays on the phone), or "Record a voice note", which sends up to 3 minutes of audio to `/api/plans/transcribe/` and OpenAI's `gpt-transcribe` (about US$0.0045 a minute). The audio is not saved; the text lands in the box for the coach to check before tidying.
 - "Tidy and save" sends it to `/api/plans/tidy/`, where OpenAI's GPT-6 Luna sorts it into one win, one concern and other notes. The coach sees that next to what they wrote and picks which to save. What they typed is kept in the `raw` column.
 - Each group's coaches set their own month goal (goal, 3 ways we'll know, 4 weekly themes). A full 120-minute session plan (six timed blocks, 15/15/35/35/12/8 by default) is still there but optional.

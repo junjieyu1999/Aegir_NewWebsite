@@ -41,6 +41,13 @@
 - Set `SUPABASE_SERVICE_ROLE_KEY` in Vercel so `/admin/staff/` can add logins.
 - Test: sign in at `/staff/` as each sample login and check that the coach can't open `/admin/` pages.
 
+## U12 Beginner and Intermediate (added Dec 2026)
+
+- Run `supabase/roles.sql` again, then `supabase/plans.sql` again, in Supabase > SQL Editor. Both are safe to rerun.
+- On Admin > Players, move each U12 player into U12 Beginner or U12 Intermediate. Until then they show as "U12 (not placed yet)".
+- Coaches pick the level on each check-in and month goal; each level gets its own monthly report.
+- Have a Chinese speaker check the new paragraph on /zh/kids-water-polo/.
+
 ## Check-ins and AI reports (added Dec 2026)
 
 - Run `supabase/plans.sql` in Supabase > SQL Editor (after `roles.sql`).

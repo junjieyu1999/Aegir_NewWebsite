@@ -119,9 +119,10 @@ function labelsFor(kind) {
     : [["goal", "Goal"], ["measure_1", "Way we'll know 1"], ["measure_2", "Way we'll know 2"], ["measure_3", "Way we'll know 3"],
        ["wk1_theme", "Week 1 theme"], ["wk2_theme", "Week 2 theme"], ["wk3_theme", "Week 3 theme"], ["wk4_theme", "Week 4 theme (checkpoint)"]];
 }
-const lastSquad = () => { try { return localStorage.getItem("aegir.squad") || "U12"; } catch { return "U12"; } };
+const lastSquad = () => { try { const v = localStorage.getItem("aegir.squad"); return SQUADS.includes(v) ? v : SQUADS[0]; } catch { return SQUADS[0]; } };
 const rememberSquad = (v) => { try { localStorage.setItem("aegir.squad", v); } catch {} };
-const squadSelect = (v) => { const s = el("select", {}, SQUADS.map((x) => el("option", { value: x, selected: x === v }, x))); s.addEventListener("change", () => rememberSquad(s.value)); return s; };
+// An old record saved as plain "U12" keeps that option so it can still be edited.
+const squadSelect = (v) => { const list = v && !SQUADS.includes(v) ? [v, ...SQUADS] : SQUADS; const s = el("select", {}, list.map((x) => el("option", { value: x, selected: x === v }, squadLabel(x)))); s.addEventListener("change", () => rememberSquad(s.value)); return s; };
 async function monthGoal(d, g) {
   const { data } = await sb.rpc("coach_month_goals", { p_month: monthStart(d) });
   return (data || []).find((x) => x.squad === g) || null;

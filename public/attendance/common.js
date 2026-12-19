@@ -128,7 +128,11 @@ async function staffPost(url, body) {
   }
 }
 
-const SQUADS = ["U12", "U16", "U21", "Masters"];
+// Training groups, matching squad_ok() in supabase/roles.sql. U12 has two levels. Plain "U12" is
+// kept for players not placed yet and for records from before the split, so it isn't offered for new entries.
+const SQUADS = ["U12 Beginner", "U12 Intermediate", "U16", "U21", "Masters"];
+const OLD_U12 = "U12";
+const squadLabel = (s) => (s === OLD_U12 ? "U12 (not placed yet)" : s);
 // Week of the month, as the database counts it: days 1-7 = 1 … 22 onwards = 4 (checkpoint).
 function planWeek(isoDate) { return Math.min(4, Math.floor((Number(isoDate.slice(8, 10)) - 1) / 7) + 1); }
 function monthStart(iso) { return iso.slice(0, 7) + "-01"; }
