@@ -1,0 +1,51 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Trials this week">
+<style is:inline>
+  .day h2 { font-size: 17px; margin: 0 0 8px; }
+  .kid { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .kid:first-of-type { border-top: 0; }
+  .kid .n { font-weight: 600; }
+  .tag { font-size: 13px; padding: 3px 8px; border-radius: 999px; background: var(--good-bg); color: var(--good); }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Trials this week</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="trials" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 1 and up. coach_trials() returns trial children from 3 days ago to 2 weeks ahead,
+// without parent contact details. Coaches can only mark whether a child came.
+const SWIM = { "not-yet": "Not yet swimming", learning: "Learning to swim", comfortable: "Comfortable swimmer", strong: "Strong swimmer" };
+const fmtDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+
+startStaffPage("coach", load);
+
+async function load() {
+  const { data, error } = await sb.rpc("coach_trials");
+  if (error) { $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message)); return; }
+  const rows = data || [];
+  if (!rows.length) { $("#app").replaceChildren(el("div", { class: "card muted" }, "No trial children booked for the next two weeks.")); return; }
+  const days = [...new Set(rows.map(r => r.trial_date))];
+  $("#app").replaceChildren(
+    el("p", { class: "muted" }, "Trials run 7–8pm at Bishan. Mark each child after the trial; management follows up with the parents."),
+    ...days.map(d => el("div", { class: "card day" }, el("h2", {}, `${fmtDay(d)} (${rows.filter(r => r.trial_date === d).length})`),
+      ...rows.filter(r => r.trial_date === d).map(kid))));
+}
+
+function kid(r) {
+  const came = r.status === "attended";
+  const btn = el("button", { class: came ? "" : "primary", onclick: async () => {
+    btn.disabled = true;
+    const { error } = await sb.rpc("coach_mark_trial", { p_id: r.id, p_attended: !came });
+    if (error) { btn.disabled = false; alert("Could not save: " + error.message); return; }
+    load();
+  } }, came ? "Undo" : "Mark attended");
+  return el("div", { class: "kid" },
+    el("div", {}, el("div", { class: "n" }, `${r.child_name}, ${r.child_age}`), el("div", { class: "muted" }, SWIM[r.swim_ability] || r.swim_ability)),
+    el("div", {}, came ? el("span", { class: "tag" }, "Attended ") : null, btn));
+}
+</script>
+</Staff>

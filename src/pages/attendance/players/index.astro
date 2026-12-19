@@ -1,0 +1,48 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Players">
+<style is:inline>
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; color: var(--ink2); padding: 8px 6px; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Players</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="players" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 1 and up. coach_players() returns names, groups and recent attendance only:
+// no birth years and no parent contacts.
+const fmtDate = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { day: "numeric", month: "short", timeZone: "UTC" }) : "Not yet";
+let rows = [];
+
+startStaffPage("coach", async () => {
+  const { data, error } = await sb.rpc("coach_players");
+  if (error) { $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message)); return; }
+  rows = data || [];
+  const squads = [...new Set(rows.map(r => r.squad || "No group"))];
+  $("#app").replaceChildren(
+    el("div", { class: "card" }, el("div", { class: "filters" },
+      el("label", {}, "Group", el("select", { id: "g", onchange: draw }, el("option", { value: "" }, "All groups"), ...squads.map(s => el("option", { value: s }, s)))),
+      el("label", {}, "Find", el("input", { id: "q", type: "search", placeholder: "Name…", oninput: draw })))),
+    el("div", { class: "card" }, el("p", { class: "muted", id: "count" }), el("table", {},
+      el("thead", {}, el("tr", {}, ...["Player", "Group", "Last came", "Sessions in last 30 days"].map(t => el("th", {}, t)))),
+      el("tbody", { id: "tbody" }))));
+  draw();
+});
+
+function draw() {
+  const g = $("#g").value, q = $("#q").value.trim().toLowerCase();
+  const shown = rows.filter(r => (!g || (r.squad || "No group") === g) && r.name.toLowerCase().includes(q));
+  $("#count").textContent = `${shown.length} active player${shown.length === 1 ? "" : "s"}`;
+  $("#tbody").replaceChildren(...(shown.length ? shown.map(r => el("tr", {},
+    el("td", {}, r.name), el("td", {}, r.squad || "–"), el("td", {}, fmtDate(r.last_seen)), el("td", {}, String(r.recent))))
+    : [el("tr", {}, el("td", { colspan: 4, class: "muted" }, "No players to show."))]));
+}
+</script>
+</Staff>

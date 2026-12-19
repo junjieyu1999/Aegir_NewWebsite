@@ -1,18 +1,20 @@
 ---
 import Base from "~/layouts/Base.astro";
 import TrialForm from "~/components/TrialForm.astro";
+import TrialDates from "~/components/TrialDates.astro";
 ---
 
 <Base
   title="新加坡水球免费体验课 | Aegir"
-  description="预约 2 小时水球免费体验课。教练会了解孩子的年龄、游泳能力和球感。碧山与淡滨尼。"
+  description="预约 1 小时水球免费体验课，每月第二个星期二和第四个星期五举行。教练会测试游泳、持球技术和整体球感。"
   path="/zh/free-trial/"
   lang="zh"
   alt="/free-trial/"
   crumbs={[{ name: "免费体验" }]}
 >
 <section class="sec"><div class="wrap grid-form"><div><h1>预约水球免费体验课</h1>
-<p class="lead"><strong>体验课是 2 小时的免费训练，地点在碧山或淡滨尼。</strong>教练会了解孩子的年龄、游泳能力和球感，再安排合适的组别。</p>
+<p class="lead"><strong>体验课是 1 小时的免费训练，在每月第二个星期二和第四个星期五于碧山游泳中心举行。</strong>教练会测试孩子的游泳、持球技术和整体球感，再安排合适的组别。</p>
+<h2>近期体验课日期</h2><p>体验课在每月第二个星期二和第四个星期五举行。</p><TrialDates lang="zh" />
 <h2>请携带</h2><ul class="ticks"><li>泳裤或泳衣</li><li>泳镜</li><li>开朗的笑容</li></ul></div>
 <div class="panel"><h2>提交申请</h2><TrialForm lang="zh" /></div></div></section>
 </Base>

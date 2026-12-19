@@ -1,0 +1,46 @@
+---
+import { SUPABASE_PUBLIC } from "~/lib/supabasePublic";
+// Layout for the staff and check-in pages (attendance, admin). These pages are never indexed,
+// carry none of the public site's chrome, and run the attendance app's own scripts unchanged.
+// The Supabase "anon" (publishable) key is meant to be public: the database rules protect the data.
+interface Props {
+  title: string;
+  libs?: ("qr" | "chart")[];
+}
+const { title, libs = [] } = Astro.props;
+const CONFIG = { SUPABASE_URL: SUPABASE_PUBLIC.url, SUPABASE_ANON_KEY: SUPABASE_PUBLIC.anonKey };
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>{title} | Aegir</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/attendance/staff.css" />
+    <style is:inline>
+      header.top .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+      header.top .brand img { width: 28px; height: 28px; }
+      nav.staff { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+      nav.staff a { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 14px; }
+      nav.staff a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      nav.staff { flex-direction: column; gap: 8px; }
+      nav.staff .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      /* display:flex above would otherwise override the hidden attribute and show the tabs before sign-in */
+      nav.staff[hidden], nav.staff .grp[hidden], nav.staff a[hidden] { display: none; }
+      nav.staff .grp-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); min-width: 92px; }
+    </style>
+    <script is:inline src="/attendance/vendor/supabase.js"></script>
+    {libs.includes("qr") && <script is:inline src="/attendance/vendor/qrcode.js"></script>}
+    {libs.includes("chart") && <script is:inline src="/attendance/vendor/chart.umd.js"></script>}
+    <script is:inline define:vars={{ CONFIG }}>window.CONFIG = CONFIG;</script>
+    <script is:inline src="/attendance/common.js"></script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -6,7 +6,7 @@ const site = (import.meta.env.PUBLIC_SITE_URL || "https://aegirwaterpolo.com").r
 
 export const GET: APIRoute = () => {
   const body = allow
-    ? `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${site}/sitemap-index.xml\n`
+    ? `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /attendance/\n\nSitemap: ${site}/sitemap-index.xml\n`
     : `User-agent: *\nDisallow: /\n`;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 };

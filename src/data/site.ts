@@ -14,6 +14,8 @@ export const SITE = {
     tiktok: "https://www.tiktok.com/@aegirwaterpolo",
   },
   tagline: "Stronger Together, Unstoppable in the Water!",
+  googleReviews:
+    "https://www.google.com/maps/place/Aegir+Water+Polo+Club/@1.3540935,103.8500788,17z/data=!4m8!3m7!1s0x31da17ab26627fd7:0x49f49dfcc0593622!8m2!3d1.3540935!4d103.8500788!9m1!1b1!16s%2Fg%2F11smqmcdqk",
 };
 
 export const pools = [
@@ -34,7 +36,7 @@ export const pools = [
     name: "Tampines Hub",
     street: "1 Tampines Walk",
     postal: "528523",
-    days: ["Sunday"],
+    days: ["Sunday"] as string[],
     opens: "12:00",
     closes: "14:00",
     when: "Sunday, 12–2pm",
@@ -42,35 +44,55 @@ export const pools = [
   },
 ];
 
-// Add real trial dates here to emit Event schema on /free-trial/. Leave empty until dates are known.
-export const trialEvents: { poolSlug: string; start: string; end: string }[] = [
-  // { poolSlug: "bishan", start: "2027-01-08T19:00:00+08:00", end: "2027-01-08T21:00:00+08:00" },
-];
+// Free trial dates: the 2nd Tuesday and 4th Friday of every month (Singapore time).
+// Dates are worked out automatically from these rules. Edit the pool or time here,
+// add dates with no trial to `skip` (holidays, pool closures), and one-off trials to `extra`.
+export const trialSchedule = {
+  rules: [
+    // weekday: 0 = Sunday ... 2 = Tuesday ... 5 = Friday. nth: which one in the month.
+    { weekday: 2, nth: 2, poolSlug: "bishan", start: "19:00", end: "20:00" },
+    { weekday: 5, nth: 4, poolSlug: "bishan", start: "19:00", end: "20:00" },
+  ],
+  skip: ["2026-12-25"] as string[], // "YYYY-MM-DD"
+  extra: [] as { date: string; poolSlug: string; start: string; end: string }[],
+};
 
+// Parent FAQs. Shown on /faq/ and the U12 page, and in FAQ schema.
+// Anything marked TODO is a guess or a gap for the coaches to confirm before launch.
 export const faqs = [
   {
+    q: "What happens in my child's first class?",
+    a: "The first class is a free 1-hour trial at Bishan Swimming Complex, on the 2nd Tuesday or 4th Friday of the month. Coaches test your child's swimming, ball skills and general ball sense, then place them in the right group.",
+    more: `Beginners learn through Flippa Ball games, a fun version of water polo for new players: swimming confidence, passing, ball control and teamwork. Bring swimwear, goggles and a bright personality. Every trial starts with a warm-up, then swimming and ball skills, so coaches can see how familiar and confident your child is in the pool. Younger or newer players spend more time on throwing and general ball sense, while older players with some experience join the rest of the group in training. After the hour, your child is welcome to stay and watch the rest of training, or even join in, with no pressure.`,
+  },
+  {
     q: "Is water polo safe for kids?",
-    a: "Water polo is a contact team sport played in water, so coaches teach safe habits before any game play.",
-    more: `<span class="todo">[TODO: supply safety policy, coach-to-child ratio and lifeguard/first-aid details]</span>`,
+    a: "Water polo is a contact team sport played in water, so coaches teach safe habits first, and beginners play Flippa Ball games before full water polo.",
+    more: `Most of our coaches are registered water polo coaches with NROC (Singapore's National Registry of Coaches), and our team includes a lifesaving instructor trained in CPR-AED. <a href="/coaches/">Meet the coaches</a>. Each trial is run by a designated coach, with no more than 6 children in a trial session. Three coaches watch the pool at all times, every coach is trained in CPR-AED, and children can sit out and rest whenever their coach sees they need to.`,
   },
   {
     q: "Does my child need to be a strong swimmer?",
-    a: "Not to book a trial. In the free trial, coaches assess your child's age, swimming ability and ball awareness, then place them in the right group.",
-    more: `<span class="todo">[TODO: state the minimum swimming requirement for joining weekly classes]</span>`,
+    a: "Not a strong swimmer, but your child does need to be able to swim and feel confident in the water. Coaches check this in the free trial before placing them.",
+    more: `The U12 group builds swimming alongside ball skills. The U16 group is for players who are already comfortable swimming.`,
+  },
+  {
+    q: "How does my child progress from U12 to U16 and beyond?",
+    a: "U12 builds swimming, passing and teamwork through games. U16, for ages 13 to 16, adds speed, shooting, game awareness and positions. Experienced players then train for competitive match play, with a U21 group and a masters group after that.",
+    more: `Aegir teams compete in the ActiveSG League, Pesta Sukan, Milo Cup and the Schools Water Polo League. See our <a href="/teens-water-polo/">U16 page</a> for recent results. Players move up by age bracket, counted by birth year rather than birthday: once past 10 they move into the U12 bracket, and once past 13 they move up to U16. A player who is capable and no longer challenged can also move up early. Competition teams are picked by availability, and most competitions fall in the school holidays, so please keep those dates free if your child wants to compete.`,
   },
   {
     q: "What age can my child start?",
-    a: "Aegir has groups for children under 16, for ages 16–20, and for masters and ex-players. Younger children start in the under-16 group.",
-    more: `<span class="todo">[TODO: confirm youngest age accepted]</span>`,
+    a: "Children can start from age 8. Aegir has U12 and U16 groups for children, a U21 group for experienced players aged 17 to 20, and a masters group for adults over 21.",
+    more: `The free trial is for children aged 8 to 16. U21 and masters players can message us on WhatsApp to join.`,
   },
   {
     q: "How much does it cost?",
-    a: "The free trial costs nothing. After that, the under-16 group is $200 a month, with cheaper quarterly rates, plus a one-time $80 registration (includes 2 tees) and a $100 deposit.",
-    more: `See the full breakdown on the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
+    a: "The free trial costs nothing. Monthly and quarterly fees for each group, and the one-time costs for new members, are on our schedule and pricing page.",
+    more: `See the <a href="/schedule-and-pricing/">schedule and pricing page</a>.`,
   },
   {
     q: "What should we bring to the trial?",
-    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 2-hour training session.",
+    a: "Bring swim trunks (or swimsuit), goggles and a bright personality. The trial is a 1-hour session at Bishan Swimming Complex on the 2nd Tuesday or 4th Friday of the month.",
     more: "",
   },
 ];
@@ -91,14 +113,15 @@ export const testimonials = [
 ];
 
 // Copied from the current site. VERIFY every line against the live site before launch.
+// Bios are placeholders for Junjie to edit.
 export const coaches = [
-  { name: "Yu Lei", role: "Founder; women's national team coach" },
-  { name: "Toh Yida", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025)" },
-  { name: "Yu Junjie", role: "NROC water polo coach; former national team player; Raffles Institution coach (A Division champion, 2025)" },
-  { name: "Skyler Wang", role: "NROC water polo coach; former youth national team player" },
-  { name: "Derek Tan", role: "NROC water polo and swimming coach; ACSI coach (C Division champion, 2025)" },
-  { name: "Ben Peh", role: "NROC water polo coach; Raffles Institution coach (A Division champion, 2025); Team Manager" },
-  { name: "Keng Thiam", role: "Lifesaving instructor, CPR-AED" },
+  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", roles: ["Founder", "Women's national team coach"], bio: "Yu Lei founded Aegir in 2016 and coaches the women's national team. Yu Lei shapes how the club trains, from first-time swimmers to competition squads." },
+  { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)"], bio: "Yida coaches Aegir's players with a focus on sound technique and smart team play, and also coaches at Raffles Institution." },
+  { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", roles: ["NROC water polo coach", "Former national team player", "Raffles Institution coach (A Division champion, 2025)"], bio: "Junjie is a former national team player who now coaches at Aegir and Raffles Institution. Junjie enjoys helping new players fall in love with the game." },
+  { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", roles: ["NROC water polo coach", "Former youth national team player"], bio: "Skyler played for the youth national team and brings that experience to Aegir's younger players, with an emphasis on fun and fundamentals." },
+  { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", roles: ["NROC water polo and swimming coach", "ACSI coach (C Division champion, 2025)"], bio: "Derek coaches both water polo and swimming, which helps new players build confidence in the water. Derek also coaches at ACS (Independent)." },
+  { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)", "Team Manager"], bio: "Ben coaches at Aegir and Raffles Institution and manages the team, keeping training and competitions running smoothly." },
+  { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", roles: ["Lifesaving instructor, CPR-AED"], bio: "Keng Thiam is a lifesaving instructor trained in CPR-AED, and helps keep every session safe." },
 ];
 
 export const achievements = [
@@ -110,14 +133,18 @@ export const achievements = [
 
 export const navEn: [string, string][] = [
   ["/", "Home"],
-  ["/kids-water-polo/", "Kids 7–12"],
-  ["/teens-water-polo/", "Teens 13–16"],
+  ["/kids-water-polo/", "U12"],
+  ["/teens-water-polo/", "U16"],
+  ["/u21-and-masters/", "U21 & Masters"],
   ["/schedule-and-pricing/", "Schedule & pricing"],
   ["/coaches/", "Coaches"],
   ["/faq/", "FAQ"],
 ];
 export const navZh: [string, string][] = [
   ["/zh/", "首页"],
+  ["/zh/kids-water-polo/", "U12"],
+  ["/zh/teens-water-polo/", "U16"],
+  ["/zh/u21-and-masters/", "U21 与成人组"],
   ["/zh/free-trial/", "免费体验"],
   ["/zh/schedule-and-pricing/", "时间表与收费"],
 ];

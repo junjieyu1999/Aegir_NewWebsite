@@ -8,17 +8,19 @@ description: "Is water polo safe for kids? How supervision, coaching and gradual
 
 ## What makes a session safe
 
-<span class="todo">[TODO: Aegir to state its real safety practices: coach-to-child ratio, lifeguard presence, first-aid and CPR-AED cover, how contact is introduced, equipment (e.g. caps with ear guards), and what happens if a child is uncomfortable.]</span>
+- **A designated coach runs each trial**, with no more than 6 children in a trial session.
+- **Three coaches watch the pool at all times** during training.
+- **Every coach is trained in CPR-AED.**
+- **Children can sit out and rest** whenever their coach sees they need to.
+- **Beginners start with games**, including Flippa Ball, before full water polo.
 
 ## Our coaching team
 
-Aegir's team includes a lifesaving instructor trained in CPR-AED. See our [coaches](/coaches/).
-
-<span class="todo">[TODO: verify the coaching and credential claims against the current site before launch.]</span>
+Most of our coaches are registered water polo coaches with NROC (Singapore's National Registry of Coaches), and our team includes a lifesaving instructor. See our [coaches](/coaches/).
 
 ## Does my child need to swim well?
 
-Not to book a trial. Coaches assess swimming ability during the free session. <span class="todo">[TODO: state the minimum swimming standard for weekly classes.]</span>
+Your child needs to be able to swim and feel confident in the water, but doesn't need to be fast or strong. Coaches check swimming during the free trial before placing your child in a group.
 
 ## Questions to ask any water polo club
 

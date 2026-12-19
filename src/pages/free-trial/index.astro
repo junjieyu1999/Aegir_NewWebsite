@@ -1,12 +1,13 @@
 ---
 import Base from "~/layouts/Base.astro";
 import TrialForm from "~/components/TrialForm.astro";
+import TrialDates from "~/components/TrialDates.astro";
 import { eventSchemas } from "~/lib/schema";
 ---
 
 <Base
   title="Free Water Polo Trial in Singapore | Aegir"
-  description="Book a free 2-hour water polo trial in Singapore. Coaches assess age, swimming ability and ball awareness. Bishan and Tampines pools."
+  description="Book a free 1-hour water polo trial in Singapore, on the 2nd Tuesday or 4th Friday of the month. Coaches test swimming, ball skills and ball sense."
   path="/free-trial/"
   alt="/zh/free-trial/"
   crumbs={[{ name: "Free trial" }]}
@@ -14,11 +15,12 @@ import { eventSchemas } from "~/lib/schema";
 >
 <section class="sec"><div class="wrap grid-form"><div>
 <h1>Book a free water polo trial</h1>
-<p class="lead"><strong>The trial is a free 2-hour training session at Bishan or Tampines.</strong> Coaches assess your child's age, swimming ability and ball awareness so they can join the right group.</p>
+<p class="lead"><strong>The trial is a free 1-hour session at Bishan Swimming Complex on the 2nd Tuesday or 4th Friday of each month.</strong> Coaches test your child's swimming, ball skills and general ball sense so they can join the right group.</p>
+<h2>Next trial dates</h2><p>Trials run on the 2nd Tuesday and 4th Friday of each month.</p><TrialDates lang="en" />
 <h2>What to bring</h2><ul class="ticks"><li>Swim trunks or swimsuit</li><li>Goggles</li><li>A bright personality</li></ul>
 <h2>What happens next</h2><ol class="steps">
-<li><span>1</span><div><h3>Book a free trial</h3><p>Fill in the short form or message us on WhatsApp. We reply to confirm your child's session.</p></div></li>
-<li><span>2</span><div><h3>Attend a 2-hour session</h3><p>Coaches get to know your child's age, swimming ability and ball awareness, and place them in the right group.</p></div></li>
+<li><span>1</span><div><h3>Book a free trial</h3><p>Fill in the short form or message us on WhatsApp. We email you a confirmation with a calendar invite.</p></div></li>
+<li><span>2</span><div><h3>Attend a 1-hour trial</h3><p>Coaches test your child's swimming, ball skills and general ball sense, and place them in the right group.</p></div></li>
 <li><span>3</span><div><h3>Join full-time</h3><p>Happy with the trial? Register, pay the deposit and start weekly training. <a href="/schedule-and-pricing/">See fees</a>.</p></div></li></ol>
 <p>Prefer to chat? <a class="btn btn-ghost" href="https://wa.me/6598712532">WhatsApp +65 9871 2532</a></p></div>
 <div class="panel"><h2>Request your trial</h2><TrialForm lang="en" /></div></div></section>

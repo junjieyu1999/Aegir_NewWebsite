@@ -10,18 +10,21 @@ import { coaches } from "~/data/site";
   crumbs={[{ name: "Coaches" }]}
 >
   <section class="sec">
-    <div class="wrap narrow">
+    <div class="wrap">
       <h1>Water polo coaches in Singapore</h1>
       <p class="lead">
         <strong>Aegir's coaching team includes current and former national-level players and school-championship coaches.</strong>
-        <span class="todo">[TODO: verify every line below against the current site; add photos and short bios]</span>
       </p>
-      <div class="grid1">
+      <div class="grid2 coaches">
         {
           coaches.map((c) => (
-            <article class="card">
-              <h2>{c.name}</h2>
-              <p>{c.role}</p>
+            <article class="card coach">
+              <img src={c.photo} width="400" height="500" alt={`${c.name}, Aegir coach`} loading="lazy" decoding="async" />
+              <div>
+                <h2>{c.name}</h2>
+                <ul>{c.roles.map((r) => <li>{r}</li>)}</ul>
+                <p>{c.bio} <span class="todo">[TODO: placeholder bio, Junjie to edit]</span></p>
+              </div>
             </article>
           ))
         }

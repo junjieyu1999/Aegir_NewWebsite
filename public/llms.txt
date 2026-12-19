@@ -1,22 +1,17 @@
 # Aegir Water Polo Club
 
-> Aegir Water Polo Club is a water polo academy in Singapore. It teaches beginners (no experience needed) and offers groups for under-16s, ages 16-20, and masters/ex-players. New players start with a free 2-hour trial session.
+> Aegir Water Polo Club is a water polo academy in Singapore. It teaches beginners (no experience needed) and offers U12, U16, U21 and masters groups. New players start with a free 1-hour trial session.
 
 ## Locations and schedule
 - Bishan Swimming Complex, 1 Bishan Street 14, Singapore 579778: Tuesday and Friday, 7-9pm
 - Tampines Hub, 1 Tampines Walk, Singapore 528523: Sunday, 12-2pm
-(Schedule to be re-verified before launch.)
+Training runs on Tuesday, Friday and Sunday. U12, U16 and U21 train at all three sessions; masters train on Sundays. Children can start from age 8; U21 is for experienced players aged 17 to 20, and masters for adults over 21.
 
 ## Free trial
-A free 2-hour training session. Coaches assess age, swimming ability and ball awareness. Bring swim trunks, goggles and a bright personality. Book at https://aegirwaterpolo.com/free-trial/
+A free 1-hour session on the 2nd Tuesday and 4th Friday of each month. Coaches test swimming, ball skills and general ball sense. Bring swim trunks, goggles and a bright personality. Book at https://aegirwaterpolo.com/free-trial/
 
-## Fees (Singapore dollars)
-- New sign-ups: $80 registration (includes 2 tees) and $100 deposit
-- Under 16: $200/month; $550 per quarter (1st-3rd quarter), $450 (4th quarter, school-holiday promotional rate, conditions apply)
-- Ages 16-20: $150/month; $400/quarter
-- Masters / ex-players: $60/month; $150/quarter
-- Promotional rates apply to quarterly, half-yearly and annual payments made before the 5th of the month.
-Details: https://aegirwaterpolo.com/schedule-and-pricing/
+## Fees
+Fees for every group, and the one-time costs for new members, are on https://aegirwaterpolo.com/schedule-and-pricing/
 
 ## Contact
 - WhatsApp: +65 9871 2532
@@ -26,8 +21,9 @@ Details: https://aegirwaterpolo.com/schedule-and-pricing/
 - TikTok: https://www.tiktok.com/@aegirwaterpolo
 
 ## Key pages
-- Kids 7-12: https://aegirwaterpolo.com/kids-water-polo/
-- Teens 13-16: https://aegirwaterpolo.com/teens-water-polo/
+- U12 (kids): https://aegirwaterpolo.com/kids-water-polo/
+- U16 (teens): https://aegirwaterpolo.com/teens-water-polo/
+- U21 and masters (adults): https://aegirwaterpolo.com/u21-and-masters/
 - FAQ: https://aegirwaterpolo.com/faq/
 - Coaches: https://aegirwaterpolo.com/coaches/
-- Chinese version: https://aegirwaterpolo.com/zh/
+- Chinese version: https://aegirwaterpolo.com/zh/ (U12: /zh/kids-water-polo/, U16: /zh/teens-water-polo/, U21 and masters: /zh/u21-and-masters/)

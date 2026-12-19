@@ -1,0 +1,40 @@
+---
+import Base from "~/layouts/Base.astro";
+import { achievements } from "~/data/site";
+const adultResults = achievements.flatMap((a) => a.items.filter((i) => /masters/i.test(i)).map((i) => `${a.year}：${i}`));
+---
+
+<Base
+  title="新加坡 U21 与成人水球（Masters）| Aegir 水球俱乐部"
+  description="新加坡 U21 与成人水球训练，适合年轻人、成人和前球员。在碧山和淡滨尼与 Aegir 水球俱乐部一起训练。"
+  path="/zh/u21-and-masters/"
+  lang="zh"
+  alt="/u21-and-masters/"
+  crumbs={[{ name: "U21 与成人组" }]}
+>
+<section class="hero hero-sm"><div class="wrap hero-in"><div>
+<h1>新加坡 U21 与成人水球</h1>
+<p class="lead"><strong>Aegir 的 U21 组和成人组（Masters）适合想继续打水球的年轻人、成人和前球员。</strong>备战比赛、保持体能，和队友一起打球。</p>
+<div class="actions"><a class="btn btn-lg" href="https://wa.me/6598712532">WhatsApp 报名</a><a class="btn btn-ghost btn-lg" href="/zh/schedule-and-pricing/">时间表与收费</a></div></div><img class="photo" src="/images/match-pass-1200.webp" srcset="/images/match-pass-640.webp 640w, /images/match-pass-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="900" alt="Aegir 球员在比赛中伸手抢球" decoding="async" loading="eager" fetchpriority="high" /></div><svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c120-40 240-40 360 0s240 40 360 0 240-40 360 0 240 40 360 0v40H0z" fill="currentColor"/></svg></section>
+
+<section class="sec"><div class="wrap narrow">
+<h2>哪个组别适合我？</h2>
+<div class="grid2">
+<article class="card"><h3>U21</h3><p>适合 16 岁以上、21 岁以下、有水球经验的球员。U21 参加每周全部三堂训练，逐步走向正式比赛。</p></article>
+<article class="card"><h3>成人组（Masters）</h3><p>适合 21 岁以上的成人，最好有水球经验。氛围友好、积极，每逢星期日一起训练，也参加成人组比赛。</p></article>
+</div>
+<h2>训练地点和时间</h2>
+<div class="grid2"><article class="card"><h3>碧山游泳中心</h3><p>1 Bishan Street 14, Singapore 579778</p><p><strong>星期二与星期五，晚上 7–9 点</strong></p></article><article class="card"><h3>淡滨尼 Hub</h3><p>1 Tampines Walk, Singapore 528523</p><p><strong>星期日，中午 12–2 点</strong></p></article></div>
+<p>U21 参加全部三堂训练：星期二和星期五在碧山，星期日在淡滨尼 Hub。成人组在星期日于淡滨尼 Hub 训练。</p>
+<h2>成人组比赛成绩</h2>
+<p class="muted">比赛名称为英文原文。</p>
+<ul class="ticks">{adultResults.map((r) => <li>{r}</li>)}</ul>
+<h2>如何加入</h2>
+<p>U21 和成人组没有体验课。请通过 WhatsApp 联系我们报名，我们会帮你安排。</p>
+<h2>收费</h2>
+<p>U21 和成人组的收费，请看<a href="/zh/schedule-and-pricing/">时间表与收费</a>。</p>
+<p>年纪较小的球员？请看 <a href="/zh/kids-water-polo/">U12</a> 和 <a href="/zh/teens-water-polo/">U16</a>。</p>
+</div></section>
+<section class="cta-band"><div class="wrap"><h2>重新回到水里</h2><a class="btn btn-lg btn-dark" href="https://wa.me/6598712532">WhatsApp 联系我们</a></div></section>
+<p class="wrap muted"><span class="todo">[TODO: 中文文案需由母语人士审校]</span></p>
+</Base>

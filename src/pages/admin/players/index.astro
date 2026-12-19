@@ -1,0 +1,92 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Players and groups">
+<style is:inline>
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; color: var(--ink2); padding: 8px 6px; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); }
+  tr.off td { color: var(--ink2); }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .form label, .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .form label.check { flex-direction: row; align-items: center; gap: 8px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .scroll { overflow-x: auto; }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Players and groups</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="roster" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 2 only: admin_players() and admin_save_player() refuse coaches (supabase/roles.sql).
+// Birth years are the players' check-in code, so they only appear here.
+// SQUADS, OLD_U12 and squadLabel come from /attendance/common.js.
+const PLAYER_GROUPS = [...SQUADS.slice(0, 2), OLD_U12, ...SQUADS.slice(2)];
+let rows = [];
+
+startStaffPage("manager", load);
+
+async function load() {
+  const { data, error } = await sb.rpc("admin_players");
+  if (error) { $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message)); return; }
+  rows = data || [];
+  $("#app").replaceChildren(
+    el("div", { class: "card", id: "editor" }),
+    el("div", { class: "card" }, el("div", { class: "filters" },
+      el("label", {}, "Show", el("select", { id: "f", onchange: draw },
+        el("option", { value: "active" }, "Active players"), el("option", { value: "archived" }, "Archived players"), el("option", { value: "all" }, "Everyone"))),
+      el("label", {}, "Group", el("select", { id: "g", onchange: draw }, el("option", { value: "" }, "All groups"),
+        ...PLAYER_GROUPS.map(s => el("option", { value: s }, squadLabel(s))), el("option", { value: "-" }, "No group"))),
+      el("label", {}, "Find", el("input", { id: "q", type: "search", placeholder: "Name…", oninput: draw })),
+      el("button", { onclick: () => downloadCsv(`aegir-players-${sgToday()}.csv`, rows.map(r => ({ name: r.name, group: r.squad || "", birth_year: r.birth_year ?? "", active: r.active, joined_on: r.joined_on }))) }, "Download CSV"))),
+    el("div", { class: "card" }, el("div", { class: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, ...["Player", "Group", "Birth year", "Joined", "Status", ""].map(t => el("th", {}, t)))),
+      el("tbody", { id: "tbody" })))));
+  editor(null);
+  draw();
+}
+
+function draw() {
+  const f = $("#f").value, g = $("#g").value, q = $("#q").value.trim().toLowerCase();
+  const shown = rows.filter(r => (f === "all" || (f === "active") === r.active) &&
+    (!g || (g === "-" ? !r.squad : r.squad === g)) && r.name.toLowerCase().includes(q));
+  $("#tbody").replaceChildren(...(shown.length ? shown.map(r => el("tr", { class: r.active ? "" : "off" },
+    el("td", {}, r.name), el("td", {}, r.squad ? squadLabel(r.squad) : "–"),
+    el("td", {}, r.birth_year == null ? "–" : r.birth_year === 1234 ? "1234 (code)" : String(r.birth_year)),
+    el("td", {}, r.joined_on), el("td", {}, r.active ? "Active" : "Archived"),
+    el("td", {}, el("button", { onclick: () => { editor(r); scrollTo({ top: 0, behavior: "smooth" }); } }, "Edit"))))
+    : [el("tr", {}, el("td", { colspan: 6, class: "muted" }, "No players to show."))]));
+}
+
+// p = null to add a player, or a row to edit it.
+function editor(p) {
+  const name = el("input", { value: p?.name || "", maxlength: 80, required: true });
+  const squad = el("select", {}, el("option", { value: "" }, "No group"), ...PLAYER_GROUPS.map(s => el("option", { value: s, selected: p?.squad === s }, squadLabel(s))));
+  const year = el("input", { type: "number", min: 1990, max: 2035, value: p?.birth_year ?? "", placeholder: "e.g. 2015" });
+  const joined = el("input", { type: "date", value: p?.joined_on || sgToday() });
+  const active = el("input", { type: "checkbox", checked: p ? p.active : true });
+  const msg = el("div");
+  const save = el("button", { class: "primary", onclick: async () => {
+    if (!name.value.trim()) { msg.replaceChildren(el("div", { class: "msg err" }, "Enter the player's name.")); return; }
+    const y = year.value ? Number(year.value) : null;
+    if (y !== null && y !== 1234 && (y < 1990 || y > 2035)) { msg.replaceChildren(el("div", { class: "msg err" }, "Birth year must be between 1990 and 2035, or 1234.")); return; }
+    save.disabled = true;
+    const { error } = await sb.rpc("admin_save_player", { p_id: p?.id || null, p_name: name.value, p_squad: squad.value,
+      p_birth_year: y, p_active: active.checked, p_joined_on: joined.value || null });
+    save.disabled = false;
+    if (error) { msg.replaceChildren(el("div", { class: "msg err" }, error.message.includes("players_name_uq") ? "Another player already has that name." : "Could not save: " + error.message)); return; }
+    load();
+  } }, p ? "Save changes" : "Add player");
+  $("#editor").replaceChildren(
+    el("h2", {}, p ? `Edit ${p.name}` : "Add a player"),
+    el("div", { class: "form" },
+      el("label", {}, "Name (as shown at check-in)", name), el("label", {}, "Group", squad),
+      el("label", {}, "Birth year (check-in code)", year), el("label", {}, "Joined on", joined),
+      el("label", { class: "check" }, active, "Active (untick to archive)"),
+      el("div", {}, save, " ", p ? el("button", { onclick: () => editor(null) }, "Cancel") : null)),
+    el("p", { class: "muted" }, "Archived players drop off the check-in list but keep their attendance history."), msg);
+}
+</script>
+</Staff>

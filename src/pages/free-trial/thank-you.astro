@@ -5,7 +5,7 @@ import { SITE } from "~/data/site";
 
 <Base
   title="Thank you | Aegir Water Polo Club"
-  description="Thanks for requesting a free water polo trial with Aegir. We'll WhatsApp you shortly."
+  description="Thanks for requesting a free water polo trial with Aegir. We'll be in touch shortly."
   path="/free-trial/thank-you/"
   crumbs={[{ name: "Free trial", href: "/free-trial/" }, { name: "Thank you" }]}
   noindex
@@ -13,19 +13,29 @@ import { SITE } from "~/data/site";
   <section class="sec">
     <div class="wrap narrow">
       <h1>Thanks, we've got your request</h1>
-      <p class="lead"><strong>We'll WhatsApp you soon to confirm your child's free 2-hour trial.</strong></p>
+      <p class="lead"><strong data-msg="default">We'll WhatsApp you soon to confirm your child's free 1-hour trial.</strong><strong data-msg="invite" hidden>We've emailed you a confirmation with a calendar invite for your child's free 1-hour trial.</strong><strong data-msg="other" hidden>We've emailed you a confirmation, and we'll WhatsApp you to find a trial date that suits.</strong></p>
+      <p data-msg="spam" hidden>It can take a few minutes to arrive. If you can't see it, check your spam folder.</p>
       <ul class="ticks"><li>Bring swim trunks (or swimsuit)</li><li>Bring goggles</li><li>Bring a bright personality</li></ul>
       <p>Want a faster reply? <a class="btn" href={SITE.whatsapp}>WhatsApp {SITE.phone}</a></p>
       <p><a href="/">Back to home</a></p>
     </div>
   </section>
   <script is:inline>
+    // Show the email message only when the confirmation email actually went out.
+    try {
+      var l = JSON.parse(sessionStorage.getItem("aegir_lead") || "null");
+      if (l && l.emailed) {
+        document.querySelector('[data-msg="default"]').hidden = true;
+        document.querySelector(l.trial_date === "other" ? '[data-msg="other"]' : '[data-msg="invite"]').hidden = false;
+        document.querySelector('[data-msg="spam"]').hidden = false;
+      }
+    } catch (e) {}
     // GA4 conversion: fires once per submitted lead (the form stores a flag before redirecting here).
     try {
       var lead = sessionStorage.getItem("aegir_lead");
       if (lead && window.gtag) {
         var d = JSON.parse(lead);
-        window.gtag("event", "generate_lead", { form_id: "free_trial", language: d.lang, preferred_pool: d.pool });
+        window.gtag("event", "generate_lead", { form_id: "free_trial", language: d.lang, trial_date: d.trial_date });
         sessionStorage.removeItem("aegir_lead");
       }
     } catch (e) {}

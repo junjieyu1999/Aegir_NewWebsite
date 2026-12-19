@@ -1,0 +1,428 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Check-ins and goals">
+<style is:inline>
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .block { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+  .block .head { display: flex; align-items: center; gap: 8px; }
+  .block .head input { width: 70px; }
+  .total { font-weight: 600; }
+  .flags { margin: 10px 0; padding-left: 20px; }
+  .yours { font-size: 13px; color: var(--ink2); margin: 2px 0 0; white-space: pre-wrap; }
+  .plan h3 { margin: 0 0 4px; font-size: 16px; }
+  .plan .b { white-space: pre-wrap; margin: 2px 0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .rating { display: flex; gap: 6px; }
+  .rating button { min-width: 44px; }
+  .rating button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .stars { font-weight: 600; }
+  .summary { white-space: pre-wrap; }
+  .voice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .voice button.rec { background: var(--bad); color: var(--bad-bg); border-color: var(--bad); }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Check-ins and goals</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="plans" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 1 and up. After each session a coach leaves a quick check-in: theme, a 1–5 rating and a few
+// lines on how it went (typed, or dictated with the phone keyboard's microphone). The server's AI
+// model sorts it into a win, a concern and notes; the coach sees that and chooses what to save.
+// Each group's coaches also set their own month goal. A full session plan is optional.
+// Management's finished monthly notes for the coach's groups show under "Summaries".
+const SESSION_MIN = 120;
+const BLOCKS = [
+  ["warmup", "Warm-up", 15], ["opener", "Game opener", 15], ["skills", "Skills", 35],
+  ["game", "Game", 35], ["fitness", "Fitness", 12], ["review", "Review", 8],
+];
+const fmtDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const fmtMonth = (m) => new Date(m.slice(0, 7) + "-15T12:00:00Z").toLocaleDateString("en-SG", { month: "long", year: "numeric", timeZone: "UTC" });
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const errBox = (m) => el("div", { class: "msg err" }, m);
+let ME = { level: 1, email: "" };
+let tab = "checkin";
+let editing = null; // a saved check-in or plan opened with "Edit"
+
+startStaffPage("coach", (level, email) => { ME = { level, email: email.toLowerCase() }; render(); });
+
+function render() {
+  const btn = (k, label) => el("button", { "aria-pressed": String(tab === k), onclick: () => { tab = k; editing = null; render(); } }, label);
+  const body = el("div", {}, el("div", { class: "card muted" }, "Loading…"));
+  $("#app").replaceChildren(el("div", { class: "tabs" },
+    btn("checkin", "Check-in"), btn("month", "Month goal"), btn("list", "Recent"), btn("summaries", "Summaries"), btn("session", "Full plan (optional)")), body);
+  const start = editing; editing = null;
+  if (tab === "checkin") checkinForm(body, start);
+  else if (tab === "session") sessionForm(body, start);
+  else if (tab === "month") monthForm(body);
+  else if (tab === "summaries") summaries(body);
+  else recent(body);
+}
+
+// ---- shared: tidy, review, save -------------------------------------------------
+async function reviewAndSave(box, kind, entry, context, save, back) {
+  box.replaceChildren(el("div", { class: "card muted" }, kind === "checkin" ? "Tidying your check-in…" : "Checking your plan…"));
+  const { data } = await staffPost("/api/plans/tidy/", { kind, entry, context });
+  const fields = data && data.fields;
+  const flags = (data && data.flags) || [];
+  const card = el("div", { class: "card" });
+  card.append(el("h2", {}, fields ? "Tidied version" : "Check before saving"));
+  if (data && data.note) card.append(el("div", { class: "msg" }, data.note));
+  if (data && data.error) card.append(errBox(data.error));
+  if (flags.length) card.append(el("p", {}, el("strong", {}, "Worth a look:")), el("ul", { class: "flags" }, flags.map((f) => el("li", {}, f))));
+  else card.append(el("div", { class: "msg ok" }, "Nothing missing."));
+  const edits = {};
+  if (fields && kind === "checkin") {
+    card.append(el("p", { class: "muted" }, "Edit anything below."), el("p", { class: "yours" }, "You wrote: " + (entry.text || "(empty)")));
+    for (const [k, label] of labelsFor(kind)) {
+      edits[k] = el("textarea", { rows: 2 }, fields[k] || "");
+      card.append(el("label", { class: "f" }, label), edits[k]);
+    }
+  } else if (fields) {
+    card.append(el("p", { class: "muted" }, "Edit anything below. Your own words are shown under each box."));
+    for (const [k, label] of labelsFor(kind)) {
+      if (!String(entry[k] || "").trim() && !String(fields[k] || "").trim()) continue;
+      edits[k] = el("textarea", { rows: 2 }, fields[k] || "");
+      card.append(el("label", { class: "f" }, label), edits[k], el("p", { class: "yours" }, "You wrote: " + (entry[k] || "(empty)")));
+    }
+  }
+  const msg = el("div");
+  const go = async (useTidied, b) => {
+    b.disabled = true;
+    const final = { ...entry };
+    if (useTidied) for (const k of Object.keys(edits)) final[k] = edits[k].value;
+    const err = await save(final, entry, flags, useTidied);
+    b.disabled = false;
+    if (err) msg.replaceChildren(errBox("Could not save: " + err));
+  };
+  const actions = el("div", { class: "actions" });
+  if (fields) {
+    const a = el("button", { class: "primary", onclick: () => go(true, a) }, "Save tidied version");
+    const o = el("button", { onclick: () => go(false, o) }, "Save my original");
+    actions.append(a, o);
+  } else {
+    const s = el("button", { class: "primary", onclick: () => go(false, s) }, "Save as typed");
+    actions.append(s);
+  }
+  actions.append(el("button", { onclick: back }, "Back to edit"));
+  card.append(actions, msg);
+  box.replaceChildren(card);
+}
+function labelsFor(kind) {
+  if (kind === "checkin") return [["win", "Win"], ["concern", "Concern"], ["notes", "Other notes"]];
+  return kind === "session"
+    ? [["theme", "Theme"], ["goal", "Goal"], ...BLOCKS.map(([k, l]) => [k, l])]
+    : [["goal", "Goal"], ["measure_1", "Way we'll know 1"], ["measure_2", "Way we'll know 2"], ["measure_3", "Way we'll know 3"],
+       ["wk1_theme", "Week 1 theme"], ["wk2_theme", "Week 2 theme"], ["wk3_theme", "Week 3 theme"], ["wk4_theme", "Week 4 theme (checkpoint)"]];
+}
+const lastSquad = () => { try { const v = localStorage.getItem("aegir.squad"); return SQUADS.includes(v) ? v : SQUADS[0]; } catch { return SQUADS[0]; } };
+const rememberSquad = (v) => { try { localStorage.setItem("aegir.squad", v); } catch {} };
+// An old record saved as plain "U12" keeps that option so it can still be edited.
+const squadSelect = (v) => { const list = v && !SQUADS.includes(v) ? [v, ...SQUADS] : SQUADS; const s = el("select", {}, list.map((x) => el("option", { value: x, selected: x === v }, squadLabel(x)))); s.addEventListener("change", () => rememberSquad(s.value)); return s; };
+async function monthGoal(d, g) {
+  const { data } = await sb.rpc("coach_month_goals", { p_month: monthStart(d) });
+  return (data || []).find((x) => x.squad === g) || null;
+}
+const themesOf = (goal) => goal ? [1, 2, 3, 4].map((w) => goal[`wk${w}_theme`]).filter(Boolean) : [];
+// A theme picker: the month's 4 themes plus "Other…".
+function themePicker() {
+  const sel = el("select"), other = el("input", { type: "text", placeholder: "Theme", hidden: true });
+  sel.addEventListener("change", () => { other.hidden = sel.value !== "__other"; });
+  return { sel, other,
+    value: () => sel.value === "__other" ? other.value : sel.value,
+    set(themes, current) {
+      sel.replaceChildren(...themes.map((t) => el("option", { value: t, selected: t === current }, t)), el("option", { value: "__other", selected: !themes.includes(current) }, "Other…"));
+      other.hidden = themes.includes(current);
+      if (!themes.includes(current)) other.value = current || "";
+    } };
+}
+
+// ---- full session plan (optional) ---------------------------------------------
+async function sessionForm(box, start) {
+  const s = start || { session_date: sgToday(), squad: lastSquad() };
+  const date = el("input", { type: "date", value: s.session_date });
+  const squad = squadSelect(s.squad);
+  const themeSel = el("select");
+  const themeOther = el("input", { type: "text", placeholder: "Theme", hidden: true });
+  const goal = el("input", { type: "text", placeholder: "One sentence: what will players be able to do after this session?", value: s.goal || "" });
+  const blocks = {};
+  const total = el("span", { class: "total" });
+  const sumUp = () => { const n = BLOCKS.reduce((t, [k]) => t + (Number(blocks[k].min.value) || 0), 0); total.textContent = `${n} min`; total.style.color = n === SESSION_MIN ? "" : "var(--warn)"; };
+  for (const [k, label, def] of BLOCKS) {
+    blocks[k] = { min: el("input", { type: "number", min: 0, max: 180, value: s[k + "_min"] ?? def, oninput: sumUp }),
+                  text: el("textarea", { rows: 2, placeholder: label + " plan" }, s[k] || "") };
+  }
+  const info = el("div", { class: "muted" });
+  const msg = el("div");
+  let goalRow = null;
+
+  // Load that month's goal (for theme choices) and any plan already saved for this date and group.
+  async function sync(keepTyped) {
+    const d = date.value, g = squad.value;
+    if (!d) return;
+    const [{ data: goals }, { data: plans }] = await Promise.all([
+      sb.rpc("coach_month_goals", { p_month: monthStart(d) }),
+      sb.rpc("coach_session_plans", { p_from: d, p_to: d }),
+    ]);
+    goalRow = (goals || []).find((x) => x.squad === g) || null;
+    const wk = planWeek(d);
+    const themes = goalRow ? [1, 2, 3, 4].map((w) => goalRow[`wk${w}_theme`]).filter(Boolean) : [];
+    const typed = themeSel.options.length ? (themeSel.value === "__other" ? themeOther.value : themeSel.value) : (s.theme || "");
+    const current = (keepTyped && typed) || (goalRow && goalRow[`wk${wk}_theme`]) || typed || "";
+    themeSel.replaceChildren(...themes.map((t) => el("option", { value: t, selected: t === current }, t)), el("option", { value: "__other", selected: !themes.includes(current) }, "Other…"));
+    themeOther.hidden = themes.includes(current);
+    if (!themes.includes(current)) themeOther.value = current || "";
+    info.replaceChildren(goalRow
+      ? `Week ${wk}${wk === 4 ? " (checkpoint)" : ""} of ${fmtMonth(d)}. Month goal for ${g}: ${goalRow.goal}`
+      : `No month goal for ${g} in ${fmtMonth(d)} yet.`);
+    const existing = (plans || []).find((x) => x.squad === g);
+    if (existing && !keepTyped) {
+      goal.value = existing.goal || "";
+      for (const [k] of BLOCKS) { blocks[k].min.value = existing[k + "_min"]; blocks[k].text.value = existing[k] || ""; }
+      sumUp();
+    }
+    msg.replaceChildren(existing ? el("div", { class: "msg" }, existing.mine || ME.level >= 2 ? "You already planned this session. Saving again updates it."
+      : "Another coach already planned this session, so you can't change it.") : "");
+  }
+  themeSel.addEventListener("change", () => { themeOther.hidden = themeSel.value !== "__other"; });
+  date.addEventListener("change", () => sync(false));
+  squad.addEventListener("change", () => sync(false));
+
+  const check = el("button", { class: "primary", onclick: () => {
+    const entry = { session_date: date.value, squad: squad.value,
+      theme: themeSel.value === "__other" ? themeOther.value : themeSel.value, goal: goal.value };
+    for (const [k] of BLOCKS) { entry[k] = blocks[k].text.value; entry[k + "_min"] = Number(blocks[k].min.value) || 0; }
+    if (!entry.session_date) { msg.replaceChildren(errBox("Pick the session date.")); return; }
+    const context = { group: entry.squad, date: entry.session_date, week: planWeek(entry.session_date), planned_minutes: SESSION_MIN,
+      month_goal: goalRow ? goalRow.goal : null, month_themes: goalRow ? [goalRow.wk1_theme, goalRow.wk2_theme, goalRow.wk3_theme, goalRow.wk4_theme] : null,
+      minutes: Object.fromEntries(BLOCKS.map(([k]) => [k, entry[k + "_min"]])) };
+    reviewAndSave(box, "session", entry, context, async (final, raw, flags) => {
+      if (!String(final.goal || "").trim()) return "the goal is empty.";
+      const p = { p_date: final.session_date, p_squad: final.squad, p_theme: final.theme, p_goal: final.goal, p_raw: raw, p_flags: flags };
+      for (const [k] of BLOCKS) { p[`p_${k}_min`] = final[k + "_min"]; p[`p_${k}`] = final[k]; }
+      const { error } = await sb.rpc("coach_save_session_plan", p);
+      if (error) return error.message;
+      tab = "list"; render(); return null;
+    }, () => sessionForm(box, { ...entry, ...Object.fromEntries(BLOCKS.map(([k]) => [k + "_min", entry[k + "_min"]])) }));
+  } }, "Check and tidy");
+
+  box.replaceChildren(el("div", { class: "card" },
+    el("p", { class: "muted" }, "Optional. Use this when you want to write a whole session out, for example to share a new drill with the other coaches."),
+    el("div", { class: "grid2" },
+      el("div", {}, el("label", { class: "f" }, "Date"), date),
+      el("div", {}, el("label", { class: "f" }, "Group"), squad),
+      el("div", {}, el("label", { class: "f" }, "Theme"), themeSel, themeOther)),
+    info,
+    el("label", { class: "f" }, "Goal"), goal,
+    ...BLOCKS.map(([k, label]) => el("div", { class: "block" },
+      el("div", { class: "head" }, el("strong", {}, label), blocks[k].min, el("span", { class: "muted" }, "min")), blocks[k].text)),
+    el("p", {}, "Total: ", total, el("span", { class: "muted" }, ` (a session is ${SESSION_MIN} min)`)),
+    el("div", { class: "actions" }, check), msg));
+  sumUp();
+  await sync(!!start);
+}
+
+// ---- month goal ---------------------------------------------------------------
+async function monthForm(box, start) {
+  const s = start || { month: sgToday().slice(0, 7), squad: lastSquad() };
+  const month = el("input", { type: "month", value: s.month });
+  const squad = squadSelect(s.squad);
+  const f = {};
+  for (const [k, label] of labelsFor("month"))
+    f[k] = el("input", { type: "text", value: s[k] || "", placeholder: k === "goal" ? "One sentence: what will players be able to do by the end of the month?" : label });
+  const msg = el("div");
+  async function load() {
+    if (!month.value) return;
+    const { data } = await sb.rpc("coach_month_goals", { p_month: month.value + "-01" });
+    const g = (data || []).find((x) => x.squad === squad.value);
+    for (const k of Object.keys(f)) f[k].value = g ? g[k] || "" : "";
+    msg.replaceChildren(g ? el("div", { class: "msg" }, "This month already has a goal for " + squad.value + ". Saving again updates it.") : "");
+  }
+  month.addEventListener("change", load);
+  squad.addEventListener("change", load);
+  const check = el("button", { class: "primary", onclick: () => {
+    const entry = { month: month.value, squad: squad.value };
+    for (const k of Object.keys(f)) entry[k] = f[k].value;
+    if (!entry.month) { msg.replaceChildren(errBox("Pick the month.")); return; }
+    reviewAndSave(box, "month", entry, { group: entry.squad, month: entry.month }, async (final, raw, flags) => {
+      if (!String(final.goal || "").trim()) return "the goal is empty.";
+      const { error } = await sb.rpc("coach_save_month_goal", {
+        p_month: final.month + "-01", p_squad: final.squad, p_goal: final.goal,
+        p_measure_1: final.measure_1, p_measure_2: final.measure_2, p_measure_3: final.measure_3,
+        p_wk1: final.wk1_theme, p_wk2: final.wk2_theme, p_wk3: final.wk3_theme, p_wk4: final.wk4_theme,
+        p_raw: raw, p_flags: flags });
+      if (error) return error.message;
+      tab = "checkin"; render(); return null;
+    }, () => monthForm(box, entry));
+  } }, "Check and tidy");
+  box.replaceChildren(el("div", { class: "card" },
+    el("p", { class: "muted" }, "Your plan for the month, set by the group's coaches together. Check-ins pick their theme from your 4 weeks, and the monthly summary looks back at these 3 ways you'll know."),
+    el("div", { class: "grid2" }, el("div", {}, el("label", { class: "f" }, "Month"), month), el("div", {}, el("label", { class: "f" }, "Group"), squad)),
+    el("label", { class: "f" }, "Goal"), f.goal,
+    el("label", { class: "f" }, "3 ways we'll know"), f.measure_1, el("div", { style: "height:6px" }), f.measure_2, el("div", { style: "height:6px" }), f.measure_3,
+    el("label", { class: "f" }, "Weekly themes"),
+    el("div", { class: "grid2" }, ...[1, 2, 3, 4].map((w) => el("div", {}, el("span", { class: "muted" }, `Week ${w}${w === 4 ? " (checkpoint)" : ""}`), f[`wk${w}_theme`]))),
+    el("div", { class: "actions" }, check), msg));
+  if (!start) await load();
+}
+
+// ---- quick check-in after a session -------------------------------------------
+async function checkinForm(box, start) {
+  const s = start || { session_date: sgToday(), squad: lastSquad() };
+  const date = el("input", { type: "date", value: s.session_date, max: addDays(sgToday(), 1) });
+  const squad = squadSelect(s.squad);
+  const theme = themePicker();
+  let rating = Number(s.rating) || 0;
+  const rateBtns = [1, 2, 3, 4, 5].map((n) => el("button", { type: "button", "aria-label": `${n} out of 5`, onclick: () => { rating = n; paint(); } }, String(n)));
+  const paint = () => rateBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === rating)));
+  const text = el("textarea", { rows: 4, placeholder: "What went well? Anything that worried you or needs work? (No player names needed.)" },
+    s.raw && s.raw.text ? s.raw.text : [s.win, s.concern, s.notes].filter(Boolean).join("\n"));
+  const info = el("div", { class: "muted" });
+  const msg = el("div");
+  let goal = null;
+
+  async function sync(fresh) {
+    const d = date.value, g = squad.value;
+    if (!d) return;
+    goal = await monthGoal(d, g);
+    const wk = planWeek(d);
+    const current = (!fresh && s.theme) || (goal && goal[`wk${wk}_theme`]) || theme.value() || "";
+    theme.set(themesOf(goal), current);
+    info.replaceChildren(goal ? `Week ${wk}${wk === 4 ? " (checkpoint)" : ""} of your ${g} month goal: ${goal.goal}`
+      : `No month goal for ${g} in ${fmtMonth(d)} yet. You can still check in.`);
+    if (!fresh) return;
+    const { data } = await sb.rpc("coach_checkins", { p_from: d, p_to: d });
+    const mine = (data || []).find((x) => x.squad === g && x.mine);
+    msg.replaceChildren(mine ? el("div", { class: "msg" }, "You already checked in for this session. Saving again updates it.") : "");
+  }
+  date.addEventListener("change", () => sync(true));
+  squad.addEventListener("change", () => sync(true));
+
+  const check = el("button", { class: "primary", onclick: () => {
+    const entry = { session_date: date.value, squad: squad.value, theme: theme.value(), rating, text: text.value };
+    if (!entry.session_date) { msg.replaceChildren(errBox("Pick the session date.")); return; }
+    if (!rating) { msg.replaceChildren(errBox("Pick how it went, from 1 to 5.")); return; }
+    rememberSquad(entry.squad);
+    const context = { group: entry.squad, date: entry.session_date, theme: entry.theme, rating_1_to_5: rating,
+      month_goal: goal ? goal.goal : null };
+    reviewAndSave(box, "checkin", entry, context, async (final, raw, flags, useTidied) => {
+      const tidy = useTidied ? final : { win: "", concern: "", notes: raw.text };
+      const { error } = await sb.rpc("coach_save_checkin", {
+        p_date: raw.session_date, p_squad: raw.squad, p_theme: raw.theme, p_rating: raw.rating,
+        p_win: tidy.win || "", p_concern: tidy.concern || "", p_notes: tidy.notes || "",
+        p_raw: { text: raw.text, theme: raw.theme, rating: raw.rating }, p_flags: flags });
+      if (error) return error.message;
+      tab = "list"; render(); return null;
+    }, () => checkinForm(box, { ...entry, raw: { text: entry.text } }));
+  } }, "Tidy and save");
+
+  box.replaceChildren(el("div", { class: "card" },
+    el("p", { class: "muted" }, "Straight after the session. It takes about a minute."),
+    el("div", { class: "grid2" },
+      el("div", {}, el("label", { class: "f" }, "Date"), date),
+      el("div", {}, el("label", { class: "f" }, "Group"), squad),
+      el("div", {}, el("label", { class: "f" }, "Theme"), theme.sel, theme.other)),
+    info,
+    el("label", { class: "f" }, "How did it go? (1 rough, 5 great)"), el("div", { class: "rating" }, ...rateBtns),
+    el("label", { class: "f" }, "A few lines"), text,
+    voiceRecorder(text),
+    el("div", { class: "actions" }, check), msg));
+  paint();
+  await sync(!start);
+}
+
+// ---- voice note: record, turn into text, add it to the box ---------------------------
+// The recording is sent to the server, passed to OpenAI's speech-to-text and not kept anywhere.
+const MAX_SECONDS = 180;
+function voiceRecorder(textarea) {
+  const tip = "Rather talk? Tap the microphone on your phone keyboard, or record a voice note below.";
+  const privacy = "Voice notes are sent to OpenAI to turn into text and aren't kept. Please don't say players' names.";
+  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  if (!canRecord) return el("p", { class: "muted" }, "Rather talk? Tap the microphone on your phone keyboard and say it.");
+  const status = el("span", { class: "muted" });
+  const btn = el("button", { type: "button" }, "Record a voice note");
+  let rec = null, stream = null, chunks = [], timer = null, started = 0;
+  const reset = () => { btn.textContent = "Record a voice note"; btn.classList.remove("rec"); btn.disabled = false; clearInterval(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; };
+  const pickType = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+
+  async function start() {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { status.textContent = "Microphone blocked. Allow it for this site in your browser settings, or use your keyboard's microphone."; return; }
+    const type = pickType();
+    rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
+    chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = send;
+    rec.start();
+    started = Date.now();
+    btn.textContent = "Stop"; btn.classList.add("rec");
+    const tick = () => { const s = Math.round((Date.now() - started) / 1000); status.textContent = `Recording… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (up to 3 min)`; if (s >= MAX_SECONDS) stop(); };
+    tick(); timer = setInterval(tick, 500);
+  }
+  function stop() { if (rec && rec.state !== "inactive") rec.stop(); }
+  async function send() {
+    const type = (rec && rec.mimeType) || "audio/webm";
+    reset(); btn.disabled = true;
+    status.textContent = "Turning your voice note into text…";
+    const blob = new Blob(chunks, { type: type.split(";")[0] });
+    chunks = [];
+    const form = new FormData();
+    form.append("audio", blob, "voice-note");
+    const r = await staffPost("/api/plans/transcribe/", form);
+    btn.disabled = false;
+    if (!r.ok) { status.textContent = (r.data && r.data.error) || "Could not turn the recording into text. Type it, or try again."; return; }
+    if (!r.data.text) { status.textContent = r.data.note || "We couldn't hear any words. Try again."; return; }
+    textarea.value = textarea.value.trim() ? textarea.value.trim() + "\n" + r.data.text : r.data.text;
+    status.textContent = "Added to the box above. Check it, then press Tidy and save.";
+  }
+  btn.addEventListener("click", () => (rec && rec.state === "recording" ? stop() : start()));
+  return el("div", {}, el("p", { class: "muted" }, tip), el("div", { class: "voice" }, btn, status), el("p", { class: "muted" }, privacy));
+}
+
+// ---- recent check-ins and plans -------------------------------------------------
+async function recent(box) {
+  const today = sgToday(), from = addDays(today, -35), to = addDays(today, 14);
+  const [{ data: cks, error: e1 }, { data: plans, error: e2 }] = await Promise.all([
+    sb.rpc("coach_checkins", { p_from: from, p_to: today }),
+    sb.rpc("coach_session_plans", { p_from: from, p_to: to }),
+  ]);
+  if (e1 || e2) { box.replaceChildren(el("div", { class: "card" }, errBox("Could not load: " + (e1 || e2).message))); return; }
+  const rows = [...(cks || []).map((c) => ({ ...c, kind: "checkin" })), ...(plans || []).map((p) => ({ ...p, kind: "plan" }))]
+    .sort((a, b) => b.session_date.localeCompare(a.session_date) || a.squad.localeCompare(b.squad));
+  if (!rows.length) { box.replaceChildren(el("div", { class: "card muted" }, "No check-ins in the last 5 weeks yet.")); return; }
+  box.replaceChildren(...rows.map((r) => {
+    const canEdit = r.mine || ME.level >= 2;
+    const by = `by ${r.coach_email.split("@")[0]}`;
+    if (r.kind === "checkin") return el("div", { class: "card plan" },
+      el("h3", {}, `${fmtDay(r.session_date)} · ${r.squad}${r.theme ? " · " + r.theme : ""}`),
+      el("div", { class: "muted" }, el("span", { class: "stars" }, `${r.rating}/5`), ` · check-in ${by}`),
+      r.win ? el("p", { class: "b" }, el("strong", {}, "Win: "), r.win) : null,
+      r.concern ? el("p", { class: "b" }, el("strong", {}, "Concern: "), r.concern) : null,
+      r.notes ? el("p", { class: "b" }, r.notes) : null,
+      r.mine ? el("div", { class: "actions" }, el("button", { onclick: () => { tab = "checkin"; editing = r; render(); } }, "Edit")) : null);
+    return el("div", { class: "card plan" },
+      el("h3", {}, `${fmtDay(r.session_date)} · ${r.squad}${r.theme ? " · " + r.theme : ""}`),
+      el("div", { class: "muted" }, `Full plan ${by}`),
+      el("p", {}, el("strong", {}, "Goal: "), r.goal),
+      el("details", {}, el("summary", {}, "Session blocks"),
+        ...BLOCKS.map(([k, label]) => el("p", { class: "b" }, el("strong", {}, `${label} (${r[k + "_min"]}): `), r[k] || "–"))),
+      r.reflection ? el("p", {}, el("strong", {}, "How it went: "), r.reflection) : null,
+      canEdit ? el("div", { class: "actions" }, el("button", { onclick: () => { tab = "session"; editing = r; render(); } }, "Edit plan")) : null);
+  }));
+}
+
+// ---- monthly summaries for the coach's groups ------------------------------------
+async function summaries(box) {
+  const { data, error } = await sb.rpc("coach_my_summaries");
+  if (error) { box.replaceChildren(el("div", { class: "card" }, errBox("Could not load: " + error.message))); return; }
+  const rows = data || [];
+  if (!rows.length) { box.replaceChildren(el("div", { class: "card muted" }, "When management finishes a month's report, the note for the groups you coach shows here.")); return; }
+  box.replaceChildren(...rows.map((r) => el("div", { class: "card" },
+    el("h3", {}, `${fmtMonth(r.month)} · ${r.squad}`), el("p", { class: "summary" }, r.coach_summary))));
+}
+</script>
+</Staff>

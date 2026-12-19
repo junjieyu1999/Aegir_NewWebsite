@@ -1,0 +1,40 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Management">
+<style is:inline>
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tiles a { display: block; color: inherit; text-decoration: none; }
+  .tiles a:hover .card { border-color: var(--accent); }
+  .tiles h2 { font-size: 17px; margin: 0 0 6px; }
+  .tiles p { margin: 0; }
+  h3.sub { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); margin: 8px 0; }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Aegir management</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="home" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 2 (management) only. The page holds no data: everything comes from database
+// functions that refuse anyone below level 2 (supabase/roles.sql).
+startStaffPage("manager", () => {
+  const tile = (href, title, text) => el("a", { href }, el("div", { class: "card" }, el("h2", {}, title), el("p", { class: "muted" }, text)));
+  $("#app").replaceChildren(
+    el("h3", { class: "sub" }, "Management"),
+    el("div", { class: "tiles" },
+      tile("/admin/attendance/", "Attendance dashboard", "Attendance rates, sessions, players who have missed 2 or more in a row, and a CSV download."),
+      tile("/admin/trials/", "Trial sign-ups", "Every trial booking with parent contacts and follow-up status, and a CSV download."),
+      tile("/admin/players/", "Players and groups", "Add players, set their group and birth year, or archive players who have left."),
+      tile("/admin/reports/", "Monthly reports", "AI-written drafts of each group's month: one for management, a note for the coaches and one for parents, to check and edit."),
+      tile("/admin/staff/", "Staff logins", "Add coach and management logins, change a level, or remove access.")),
+    el("h3", { class: "sub" }, "Coach pages"),
+    el("div", { class: "tiles" },
+      tile("/attendance/", "Today's session", "Open today's session and show the QR code for players to check in."),
+      tile("/attendance/players/", "Players", "Who trains in each group and when they last came."),
+      tile("/attendance/trials/", "Trials this week", "Trial children coming soon, and marking who attended."),
+      tile("/attendance/plans/", "Check-ins and goals", "Quick check-ins after each session and each group's month goal, from the coaches.")));
+});
+</script>
+</Staff>

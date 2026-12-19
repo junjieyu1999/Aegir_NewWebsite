@@ -1,5 +1,5 @@
 ---
-import { testimonials } from "~/data/site";
+import { testimonials, SITE } from "~/data/site";
 const { lang = "en" } = Astro.props;
 ---
 
@@ -15,3 +15,4 @@ const { lang = "en" } = Astro.props;
     ))
   }
 </div>
+<p><a class="more" href={SITE.googleReviews} target="_blank" rel="noopener">{lang === "zh" ? "在 Google 查看所有评价 →" : "Read all our Google reviews →"}</a></p>

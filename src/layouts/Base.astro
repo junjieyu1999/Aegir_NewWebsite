@@ -31,6 +31,8 @@ const t = zh
   : { cta: "Book a free trial", ctaShort: "Free trial", skip: "Skip to content", explore: "Explore", contact: "Contact", priv: "Privacy policy" };
 
 const trail = crumbs.length ? [{ name: homeName, href: homePath }, ...crumbs] : [];
+// Highlight the menu tab for the current page (and its sub-pages); the breadcrumb trail stays in the schema only.
+const isCurrent = (href: string) => (href === homePath ? path === homePath : path.startsWith(href));
 const graph = [clubSchema(), ...(trail.length ? [breadcrumbSchema(trail, path)] : []), ...schema];
 const ld = { "@context": "https://schema.org", "@graph": graph };
 const ogImage = `${SITE.url}/og-default.png`;
@@ -48,7 +50,9 @@ const ogImage = `${SITE.url}/og-default.png`;
     {alt && <link rel="alternate" hreflang={zh ? "zh-Hans" : "en-SG"} href={canonical} />}
     {alt && <link rel="alternate" hreflang={zh ? "en-SG" : "zh-Hans"} href={SITE.url + alt} />}
     {alt && <link rel="alternate" hreflang="x-default" href={SITE.url + (zh ? alt : path)} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE.name} />
     <meta property="og:title" content={title} />
@@ -81,11 +85,11 @@ const ogImage = `${SITE.url}/og-default.png`;
     <header class="hdr">
       <div class="wrap hdr-in">
         <a class="brand" href={homePath} aria-label={SITE.name}>
-          <img src="/logo.svg" width="34" height="34" alt="" />
+          <img src="/logo-96.png" width="40" height="40" alt="" />
           <span>AEGIR<small>Water Polo Club</small></span>
         </a>
         <nav class="nav" aria-label="Main">
-          {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+          {nav.map(([href, label]) => <a href={href} aria-current={isCurrent(href) ? "page" : undefined}>{label}</a>)}
         </nav>
         <div class="hdr-r">
           <a class="lang" href={toggleHref} hreflang={zh ? "en-SG" : "zh-Hans"}>{toggleLabel}</a>
@@ -94,18 +98,6 @@ const ogImage = `${SITE.url}/og-default.png`;
       </div>
     </header>
     <main id="main">
-      {
-        trail.length > 0 && (
-          <nav class="crumbs" aria-label="Breadcrumb">
-            {trail.map((c, i) => (
-              <>
-                {i > 0 && <span aria-hidden="true"> › </span>}
-                {c.href && i < trail.length - 1 ? <a href={c.href}>{c.name}</a> : <span>{c.name}</span>}
-              </>
-            ))}
-          </nav>
-        )
-      }
       <slot />
     </main>
     <footer class="ftr">

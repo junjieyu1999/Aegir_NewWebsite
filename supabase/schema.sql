@@ -63,6 +63,7 @@ create table if not exists public.trial_leads (
   child_age integer not null,
   swim_ability text not null,
   preferred_pool text not null,
+  trial_date date null,
   lang text not null default 'en',
   source_page text null,
   consent boolean not null,
@@ -87,6 +88,27 @@ create table if not exists public.trial_leads (
 );
 create index if not exists trial_leads_created_idx on public.trial_leads using btree (created_at desc);
 create index if not exists trial_leads_status_idx on public.trial_leads using btree (status);
+
+-- Added Dec 2026: the trial date the parent picked (null = "none of these suit me").
+-- Safe to run on an existing table.
+alter table public.trial_leads add column if not exists trial_date date null;
+create index if not exists trial_leads_trial_date_idx on public.trial_leads using btree (trial_date);
+
+-- Added Dec 2026: the parent's email (required on the form from now on; older rows stay empty).
+-- Every trial is now at Bishan, so new rows save preferred_pool = 'bishan'.
+-- Safe to run on an existing table.
+alter table public.trial_leads add column if not exists email text null;
+alter table public.trial_leads drop constraint if exists trial_leads_email_check;
+alter table public.trial_leads add constraint trial_leads_email_check
+  check (email is null or (length(email) <= 254 and email ~* '^[^[:space:]@]+@[^[:space:]@]+\.[a-z][a-z0-9-]+$'));
+notify pgrst, 'reload schema';
+
+-- Table permissions for the server-side role. Newer Supabase projects don't grant these
+-- automatically, which causes "permission denied for table trial_leads".
+-- Only service_role (used by /api/trial on the server) gets access; the public anon role does not.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Row-level security. These tables hold children's data.

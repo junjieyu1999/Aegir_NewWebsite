@@ -1,0 +1,88 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Staff logins">
+<style is:inline>
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; color: var(--ink2); padding: 8px 6px; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Staff logins</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="staff" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Level 2 only. Levels: 1 = coach, 2 = management.
+// New logins are made by /api/admin/staff, which checks the caller is level 2 on the server.
+// Level changes and removals go through admin_set_staff() and admin_remove_staff().
+const LEVELS = [[1, "1 · Coach"], [2, "2 · Management"]];
+const DOMAIN = "@aegir-staff.com";
+const uname = (email) => email.endsWith(DOMAIN) ? email.slice(0, -DOMAIN.length) : email;
+let me = "";
+
+startStaffPage("manager", async (level, email) => { me = email.toLowerCase(); await load(); });
+
+async function load() {
+  const { data, error } = await sb.rpc("admin_staff");
+  if (error) { $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message)); return; }
+  $("#app").replaceChildren(addForm(),
+    el("div", { class: "card" }, el("h2", {}, "Who can sign in"), el("table", {},
+      el("thead", {}, el("tr", {}, ...["Username", "Level", ""].map(t => el("th", {}, t)))),
+      el("tbody", {}, ...(data || []).map(row)))),
+    el("p", { class: "muted" }, "Coaches (level 1) see today's session, players and this week's trials. Management (level 2) also sees the dashboard, trial sign-ups with parent contacts, players and this page."));
+}
+
+function row(s) {
+  const self = s.email.toLowerCase() === me;
+  const sel = el("select", { disabled: self, onchange: async (e) => {
+    e.target.disabled = true;
+    const { error } = await sb.rpc("admin_set_staff", { p_email: s.email, p_level: Number(e.target.value) });
+    e.target.disabled = false;
+    if (error) { alert("Could not save: " + error.message); e.target.value = s.level; return; }
+    s.level = Number(e.target.value);
+  } }, ...LEVELS.map(([v, t]) => el("option", { value: v, selected: s.level === v }, t)));
+  const rm = self ? el("span", { class: "muted" }, "This is you") : el("button", { onclick: async () => {
+    if (!confirm(`Remove ${uname(s.email)}'s access? They will no longer see any staff pages.`)) return;
+    const { error } = await sb.rpc("admin_remove_staff", { p_email: s.email });
+    if (error) { alert("Could not remove: " + error.message); return; }
+    load();
+  } }, "Remove access");
+  return el("tr", {}, el("td", {}, uname(s.email)), el("td", {}, sel), el("td", {}, rm));
+}
+
+function addForm() {
+  const user = el("input", { placeholder: "e.g. coach.tan", autocapitalize: "none", autocomplete: "off" });
+  const pass = el("input", { type: "password", autocomplete: "new-password", placeholder: "At least 10 characters" });
+  const level = el("select", {}, ...LEVELS.map(([v, t]) => el("option", { value: v }, t)));
+  const msg = el("div");
+  const btn = el("button", { class: "primary", onclick: async () => {
+    const u = user.value.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{2,40}$/.test(u)) { msg.replaceChildren(el("div", { class: "msg err" }, "Usernames use 2 to 40 letters, numbers, dots, dashes or underscores.")); return; }
+    if (pass.value.length < 10) { msg.replaceChildren(el("div", { class: "msg err" }, "Use a password of at least 10 characters.")); return; }
+    btn.disabled = true;
+    const { data: { session } } = await sb.auth.getSession();
+    let res, body = {};
+    try {
+      res = await fetch("/api/admin/staff/", { method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        body: JSON.stringify({ username: u, password: pass.value, level: Number(level.value) }) });
+      body = await res.json().catch(() => ({}));
+    } catch { body = { error: "Could not reach the server." }; }
+    btn.disabled = false;
+    if (!res || !res.ok) { msg.replaceChildren(el("div", { class: "msg err" }, body.error || "Could not add the login.")); return; }
+    pass.value = "";
+    msg.replaceChildren(el("div", { class: "msg ok" }, body.existed
+      ? `${u} already had a login, so it now has level ${level.value}. Its password is unchanged.`
+      : `${u} can now sign in with that password. Pass it on in person or by private message.`));
+    setTimeout(load, 2500);
+  } }, "Add login");
+  return el("div", { class: "card" }, el("h2", {}, "Add a login"),
+    el("div", { class: "form" }, el("label", {}, "Username", user), el("label", {}, "Password", pass), el("label", {}, "Level", level), el("div", {}, btn)),
+    el("p", { class: "muted" }, "They sign in with the username and password. Each person should have their own login."), msg);
+}
+</script>
+</Staff>

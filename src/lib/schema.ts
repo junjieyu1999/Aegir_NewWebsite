@@ -1,4 +1,5 @@
-import { SITE, pools, trialEvents, faqs } from "~/data/site";
+import { SITE, pools, faqs } from "~/data/site";
+import { upcomingTrialDates } from "~/lib/trialDates";
 
 const abs = (p: string) => (p.startsWith("http") ? p : SITE.url + p);
 const strip = (s: string) => s.replace(/<[^>]+>/g, "").replace(/\[TODO[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
@@ -17,9 +18,9 @@ const poolPlace = (p: (typeof pools)[number]) => ({
     addressCountry: "SG",
   },
   ...(p.geo ? { geo: { "@type": "GeoCoordinates", latitude: p.geo.lat, longitude: p.geo.lng } } : {}),
-  openingHoursSpecification: [
-    { "@type": "OpeningHoursSpecification", dayOfWeek: p.days, opens: p.opens, closes: p.closes },
-  ],
+  ...(p.days.length && p.opens && p.closes
+    ? { openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: p.days, opens: p.opens, closes: p.closes }] }
+    : {}),
 });
 
 export const clubSchema = () => ({
@@ -31,8 +32,8 @@ export const clubSchema = () => ({
   email: SITE.email,
   slogan: SITE.tagline,
   image: `${SITE.url}/og-default.png`,
-  logo: `${SITE.url}/logo.svg`,
-  sameAs: Object.values(SITE.social),
+  logo: `${SITE.url}/logo.png`,
+  sameAs: [...Object.values(SITE.social), SITE.googleReviews],
   areaServed: { "@type": "Country", name: "Singapore" },
   address: pools.map((p) => ({
     "@type": "PostalAddress",
@@ -69,13 +70,13 @@ export const breadcrumbSchema = (crumbs: { name: string; href?: string }[], curr
 });
 
 export const eventSchemas = () =>
-  trialEvents.map((e) => {
+  upcomingTrialDates(4).map((e) => {
     const p = pools.find((x) => x.slug === e.poolSlug)!;
     return {
       "@type": "Event",
       name: `Free water polo trial at ${p.name}`,
-      startDate: e.start,
-      endDate: e.end,
+      startDate: `${e.date}T${e.start}:00+08:00`,
+      endDate: `${e.date}T${e.end}:00+08:00`,
       eventStatus: "https://schema.org/EventScheduled",
       eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
       location: poolPlace(p),
