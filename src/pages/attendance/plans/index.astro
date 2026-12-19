@@ -21,6 +21,8 @@ import StaffNav from "~/components/StaffNav.astro";
   .rating button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .stars { font-weight: 600; }
   .summary { white-space: pre-wrap; }
+  .voice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .voice button.rec { background: var(--bad); color: var(--bad-bg); border-color: var(--bad); }
 </style>
 <header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Check-ins and goals</h1></a><span class="who" id="who"></span></header>
 <main>
@@ -326,10 +328,58 @@ async function checkinForm(box, start) {
     info,
     el("label", { class: "f" }, "How did it go? (1 rough, 5 great)"), el("div", { class: "rating" }, ...rateBtns),
     el("label", { class: "f" }, "A few lines"), text,
-    el("p", { class: "muted" }, "Rather talk? Tap the microphone on your phone keyboard and say it. We'll tidy the wording."),
+    voiceRecorder(text),
     el("div", { class: "actions" }, check), msg));
   paint();
   await sync(!start);
+}
+
+// ---- voice note: record, turn into text, add it to the box ---------------------------
+// The recording is sent to the server, passed to OpenAI's speech-to-text and not kept anywhere.
+const MAX_SECONDS = 180;
+function voiceRecorder(textarea) {
+  const tip = "Rather talk? Tap the microphone on your phone keyboard, or record a voice note below.";
+  const privacy = "Voice notes are sent to OpenAI to turn into text and aren't kept. Please don't say players' names.";
+  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  if (!canRecord) return el("p", { class: "muted" }, "Rather talk? Tap the microphone on your phone keyboard and say it.");
+  const status = el("span", { class: "muted" });
+  const btn = el("button", { type: "button" }, "Record a voice note");
+  let rec = null, stream = null, chunks = [], timer = null, started = 0;
+  const reset = () => { btn.textContent = "Record a voice note"; btn.classList.remove("rec"); btn.disabled = false; clearInterval(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; };
+  const pickType = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+
+  async function start() {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { status.textContent = "Microphone blocked. Allow it for this site in your browser settings, or use your keyboard's microphone."; return; }
+    const type = pickType();
+    rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
+    chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = send;
+    rec.start();
+    started = Date.now();
+    btn.textContent = "Stop"; btn.classList.add("rec");
+    const tick = () => { const s = Math.round((Date.now() - started) / 1000); status.textContent = `Recording… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (up to 3 min)`; if (s >= MAX_SECONDS) stop(); };
+    tick(); timer = setInterval(tick, 500);
+  }
+  function stop() { if (rec && rec.state !== "inactive") rec.stop(); }
+  async function send() {
+    const type = (rec && rec.mimeType) || "audio/webm";
+    reset(); btn.disabled = true;
+    status.textContent = "Turning your voice note into text…";
+    const blob = new Blob(chunks, { type: type.split(";")[0] });
+    chunks = [];
+    const form = new FormData();
+    form.append("audio", blob, "voice-note");
+    const r = await staffPost("/api/plans/transcribe/", form);
+    btn.disabled = false;
+    if (!r.ok) { status.textContent = (r.data && r.data.error) || "Could not turn the recording into text. Type it, or try again."; return; }
+    if (!r.data.text) { status.textContent = r.data.note || "We couldn't hear any words. Try again."; return; }
+    textarea.value = textarea.value.trim() ? textarea.value.trim() + "\n" + r.data.text : r.data.text;
+    status.textContent = "Added to the box above. Check it, then press Tidy and save.";
+  }
+  btn.addEventListener("click", () => (rec && rec.state === "recording" ? stop() : start()));
+  return el("div", {}, el("p", { class: "muted" }, tip), el("div", { class: "voice" }, btn, status), el("p", { class: "muted" }, privacy));
 }
 
 // ---- recent check-ins and plans -------------------------------------------------

@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLIC } from "~/lib/supabasePublic";
 
@@ -17,6 +17,7 @@ export const json = (status: number, data: unknown) =>
 // Either can be changed without a code change by setting OPENAI_TIDY_MODEL / OPENAI_REPORT_MODEL.
 export const TIDY_MODEL = () => env("OPENAI_TIDY_MODEL") || "gpt-6-luna";
 export const REPORT_MODEL = () => env("OPENAI_REPORT_MODEL") || "gpt-6.2-sol";
+export const TRANSCRIBE_MODEL = () => env("OPENAI_TRANSCRIBE_MODEL") || "gpt-transcribe";
 
 let client: OpenAI | null | undefined;
 export function ai(): OpenAI | null {
@@ -163,6 +164,32 @@ export function basicFlags(kind: TidyKind, input: Record<string, unknown>): stri
     if (!["wk1_theme", "wk2_theme", "wk3_theme", "wk4_theme"].every((m) => String(input[m] ?? "").trim())) flags.push("Give each of the 4 weeks a theme.");
   }
   return flags;
+}
+
+// ---------------------------------------------------------------------------
+// Voice notes
+// ---------------------------------------------------------------------------
+// The recording is passed straight to OpenAI's speech-to-text and never saved; only the text comes back.
+export const MAX_AUDIO_BYTES = 4 * 1024 * 1024; // under Vercel's 4.5 MB request limit (about 3 minutes)
+const AUDIO_TYPES: Record<string, string> = {
+  "audio/webm": "webm", "video/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "video/mp4": "mp4",
+  "audio/x-m4a": "m4a", "audio/m4a": "m4a", "audio/aac": "m4a", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav",
+};
+export const audioExt = (type: string) => AUDIO_TYPES[type.split(";")[0].trim().toLowerCase()] ?? null;
+// Words coaches use that a general model might mishear.
+const POLO_WORDS = ["water polo", "eggbeater", "dry pass", "wet pass", "hole set", "centre forward", "counterattack",
+  "man-up", "man-down", "6 on 5", "press defence", "zone", "drive", "shot clock", "goalie", "U12", "U16", "U21", "Masters"];
+
+export async function transcribe(audio: Blob): Promise<string | null> {
+  const c = ai();
+  if (!c) return null;
+  const type = audio.type || "audio/webm";
+  const file = await toFile(audio, `voice-note.${audioExt(type) ?? "webm"}`, { type });
+  const r = await c.audio.transcriptions.create({
+    file, model: TRANSCRIBE_MODEL(), response_format: "json",
+    languages: ["en", "zh"], keywords: POLO_WORDS,
+  });
+  return String(r.text ?? "").trim();
 }
 
 // ---------------------------------------------------------------------------

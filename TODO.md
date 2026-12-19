@@ -45,4 +45,5 @@
 
 - Run `supabase/plans.sql` in Supabase > SQL Editor (after `roles.sql`).
 - Set your OpenAI API key as `OPENAI_API_KEY` in Vercel and in `.env` for local testing, then run `npm install`.
+- Voice notes need the site on https (or localhost) for the microphone, and each coach allows the microphone the first time. Tell coaches recordings go to OpenAI and not to say players' names.
 - Try it: as `coach.demo`, add a month goal and a couple of check-ins at `/attendance/plans/`; as `manager.demo`, write the drafts at `/admin/reports/` and save as final; then as `coach.demo`, open Summaries.

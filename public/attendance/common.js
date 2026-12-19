@@ -110,13 +110,16 @@ async function signOut() { await sb.auth.signOut(); location.reload(); }
 
 // POSTs JSON to one of this site's staff API routes with the signed-in user's token.
 // Returns { ok, status, data }.
+// Posts JSON, or a FormData (for uploads), with the signed-in staff member's token.
 async function staffPost(url, body) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return { ok: false, status: 401, data: { error: "Please sign in again." } };
   try {
+    const form = typeof FormData !== "undefined" && body instanceof FormData;
     const res = await fetch(url, { method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-      body: JSON.stringify(body) });
+      headers: form ? { Authorization: "Bearer " + session.access_token }
+                    : { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: form ? body : JSON.stringify(body) });
     let data = {};
     try { data = await res.json(); } catch { /* not JSON */ }
     return { ok: res.ok, status: res.status, data };
