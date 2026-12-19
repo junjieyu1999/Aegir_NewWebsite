@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLIC } from "~/lib/supabasePublic";
 
@@ -6,23 +6,49 @@ import { SUPABASE_PUBLIC } from "~/lib/supabasePublic";
 //   tidyPlan()  – a fast model rewrites one coach entry into short, consistent wording and flags gaps.
 //                 For a check-in it sorts what the coach typed into a win, a concern and other notes.
 //   writeReport() – a stronger model writes the monthly report drafts (management, coaches, parents).
-// Both return null when ANTHROPIC_API_KEY isn't set, so the pages keep working without AI.
-
-export const TIDY_MODEL = "claude-haiku-5-5";
-export const REPORT_MODEL = "claude-opus-5-5";
+// Both use the OpenAI Responses API with a strict JSON schema, and return null when OPENAI_API_KEY
+// isn't set, so the pages keep working without AI. Requests are sent with store: false.
 
 export const env = (k: string) => process.env[k] ?? (import.meta.env as Record<string, string | undefined>)[k];
 export const json = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 
-let client: Anthropic | null | undefined;
-export function ai(): Anthropic | null {
+// Fast, low-cost model for tidying one entry; stronger model for the monthly report.
+// Either can be changed without a code change by setting OPENAI_TIDY_MODEL / OPENAI_REPORT_MODEL.
+export const TIDY_MODEL = () => env("OPENAI_TIDY_MODEL") || "gpt-6-luna";
+export const REPORT_MODEL = () => env("OPENAI_REPORT_MODEL") || "gpt-6.2-sol";
+
+let client: OpenAI | null | undefined;
+export function ai(): OpenAI | null {
   if (client !== undefined) return client;
-  const apiKey = env("ANTHROPIC_API_KEY");
-  client = apiKey ? new Anthropic({ apiKey, timeout: 55_000, maxRetries: 1 }) : null;
+  const apiKey = env("OPENAI_API_KEY");
+  client = apiKey ? new OpenAI({ apiKey, timeout: 55_000, maxRetries: 1 }) : null;
   return client;
 }
-export function setAiForTests(c: Anthropic | null) { client = c; }
+export function setAiForTests(c: OpenAI | null | undefined) { client = c; }
+
+// One structured-output call. Throws a plain Error with a short reason when the answer can't be used.
+async function askJson(c: OpenAI, opts: {
+  model: string; effort: "low" | "medium"; system: string; input: string; name: string; schema: Record<string, unknown>; maxTokens: number;
+}): Promise<{ data: Record<string, unknown>; model: string }> {
+  const response = await c.responses.create({
+    model: opts.model,
+    instructions: opts.system,
+    input: opts.input,
+    reasoning: { effort: opts.effort },
+    max_output_tokens: opts.maxTokens,
+    store: false,
+    text: { format: { type: "json_schema", name: opts.name, schema: opts.schema, strict: true } },
+  });
+  if (response.status === "incomplete") {
+    const why = response.incomplete_details?.reason;
+    throw new Error(why === "content_filter" ? "The AI model declined this entry." : "The AI reply was cut off.");
+  }
+  for (const item of response.output ?? [])
+    if (item.type === "message" && item.content.some((part) => part.type === "refusal")) throw new Error("The AI model declined this entry.");
+  if (!response.output_text) throw new Error("The AI model returned nothing.");
+  return { data: JSON.parse(response.output_text) as Record<string, unknown>, model: response.model };
+}
 
 // Checks the caller's session token and level. The database decides the level (my_level).
 export async function caller(request: Request, need: 1 | 2): Promise<{ sb: SupabaseClient; level: number } | Response> {
@@ -105,25 +131,16 @@ export async function tidyPlan(kind: TidyKind, input: Record<string, unknown>, c
   if (!c) return null;
   const fields = Object.fromEntries(TEXT_FIELDS[kind].map((f) => [f, String(input[f] ?? "").slice(0, 2000)]));
   const label = kind === "session" ? "session plan" : kind === "month" ? "month goal" : "after-session check-in";
-  const response = await c.messages.create({
-    model: TIDY_MODEL,
-    max_tokens: 4000,
-    output_config: { effort: "low", format: { type: "json_schema", schema: tidySchema(kind) } },
+  const { data, model } = await askJson(c, {
+    model: TIDY_MODEL(), effort: "low", maxTokens: 4000, name: "tidied_entry", schema: tidySchema(kind),
     system: kind === "checkin" ? CHECKIN_SYSTEM : TIDY_SYSTEM,
-    messages: [{
-      role: "user",
-      content: `Entry type: ${label}\n\nContext:\n${JSON.stringify(context)}\n\nCoach's entry:\n${JSON.stringify(fields)}`,
-    }],
+    input: `Entry type: ${label}\n\nContext:\n${JSON.stringify(context)}\n\nCoach's entry:\n${JSON.stringify(fields)}`,
   });
-  if (response.stop_reason === "refusal") throw new Error("The AI model declined this entry.");
-  if (response.stop_reason === "max_tokens") throw new Error("The AI reply was cut off.");
-  const text = response.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new Error("The AI model returned nothing.");
-  const parsed = JSON.parse(text.text) as { fields: Record<string, unknown>; flags: unknown };
+  const parsed = data as { fields: Record<string, unknown>; flags: unknown };
   const out: Record<string, string> = {};
   for (const f of OUT_FIELDS[kind]) out[f] = typeof parsed.fields?.[f] === "string" ? (parsed.fields[f] as string) : (fields[f] ?? "");
   const flags = Array.isArray(parsed.flags) ? parsed.flags.filter((x): x is string => typeof x === "string").slice(0, 10) : [];
-  return { fields: out, flags, model: response.model };
+  return { fields: out, flags, model };
 }
 
 // Adds checks that don't need a model, so coaches see them even without an API key.
@@ -192,26 +209,15 @@ export interface ReportResult { management_report: string; coach_summary: string
 export async function writeReport(data: unknown): Promise<ReportResult | null> {
   const c = ai();
   if (!c) return null;
-  const response = await c.beta.messages.create({
-    model: REPORT_MODEL,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    thinking: { type: "adaptive" },
-    output_config: { effort: "medium", format: { type: "json_schema", schema: REPORT_SCHEMA } },
-    system: REPORT_SYSTEM,
-    messages: [{ role: "user", content: `Data for this month:\n${JSON.stringify(data)}` }],
+  const { data: parsed, model } = await askJson(c, {
+    model: REPORT_MODEL(), effort: "medium", maxTokens: 16000, name: "monthly_report", schema: REPORT_SCHEMA,
+    system: REPORT_SYSTEM, input: `Data for this month:\n${JSON.stringify(data)}`,
   });
-  if (response.stop_reason === "refusal") throw new Error("The AI model declined to write this report.");
-  if (response.stop_reason === "max_tokens") throw new Error("The AI reply was cut off.");
-  const text = response.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new Error("The AI model returned nothing.");
-  const parsed = JSON.parse(text.text) as Partial<ReportResult>;
   return {
     management_report: String(parsed.management_report ?? ""),
     coach_summary: String(parsed.coach_summary ?? ""),
     parent_summary: String(parsed.parent_summary ?? ""),
-    model: response.model,
+    model,
   };
 }
 

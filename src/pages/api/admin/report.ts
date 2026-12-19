@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { ai, caller, json, stripNames, writeReport } from "~/lib/plansAi";
 
 // Writes the monthly report drafts for one group (management only) and saves them as drafts.
@@ -11,7 +11,7 @@ const SQUADS = ["U12", "U16", "U21", "Masters"];
 export const POST: APIRoute = async ({ request }) => {
   const who = await caller(request, 2);
   if (who instanceof Response) return who;
-  if (!ai()) return json(503, { error: "AI reports are off: add ANTHROPIC_API_KEY to the server's environment variables." });
+  if (!ai()) return json(503, { error: "AI reports are off: add OPENAI_API_KEY to the server's environment variables." });
 
   let b: { month?: string; squad?: string };
   try { b = await request.json(); } catch { return json(400, { error: "Bad request." }); }
@@ -39,8 +39,8 @@ export const POST: APIRoute = async ({ request }) => {
     r = await writeReport(safe);
   } catch (e) {
     console.error("admin/report:", e);
-    const msg = e instanceof Anthropic.RateLimitError ? "The AI service is busy; try again in a minute."
-      : e instanceof Anthropic.APIError ? `AI service error ${e.status ?? ""}`.trim()
+    const msg = e instanceof OpenAI.RateLimitError ? "The AI service is busy; try again in a minute."
+      : e instanceof OpenAI.APIError ? `AI service error ${e.status ?? ""}`.trim()
       : e instanceof Error ? e.message : "The report could not be written.";
     return json(502, { error: msg });
   }

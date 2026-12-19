@@ -44,5 +44,5 @@
 ## Check-ins and AI reports (added Dec 2026)
 
 - Run `supabase/plans.sql` in Supabase > SQL Editor (after `roles.sql`).
-- Create a Claude API key at platform.claude.com (this needs a paid Console account) and set `ANTHROPIC_API_KEY` in Vercel and in `.env` for local testing, then run `npm install`.
+- Set your OpenAI API key as `OPENAI_API_KEY` in Vercel and in `.env` for local testing, then run `npm install`.
 - Try it: as `coach.demo`, add a month goal and a couple of check-ins at `/attendance/plans/`; as `manager.demo`, write the drafts at `/admin/reports/` and save as final; then as `coach.demo`, open Summaries.
