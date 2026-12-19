@@ -53,8 +53,13 @@ async function show(body, month, squad) {
   const { data, error } = await sb.rpc("admin_report_data", { p_month: month + "-01", p_squad: squad });
   if (error) { body.replaceChildren(el("div", { class: "card" }, errBox("Could not load: " + error.message))); return; }
   const goal = data.goal, plans = data.plans || [], checkins = data.checkins || [], att = data.attendance || {}, rep = data.report;
-  const sessions = att.sessions || [];
-  const avg = sessions.length ? Math.round(sessions.reduce((t, s) => t + s.came, 0) / sessions.length * 10) / 10 : null;
+  const allSessions = att.sessions || [];
+  const sessions = allSessions.filter((s) => s.roll_call_taken !== false);
+  const avg = sessions.length && att.players_in_group ? Math.round(sessions.reduce((t, s) => t + s.came, 0) / sessions.length * 10) / 10 : null;
+  // Why attendance may be empty: players not given this group yet, or no roll call taken.
+  const attNote = !att.players_in_group
+    ? `No active players are in ${squad} yet, so attendance can't be counted for this group. Set each player's group on Admin > Players${att.players_without_group ? ` (${att.players_without_group} active players have no group)` : ""}.`
+    : allSessions.length > sessions.length ? `${allSessions.length - sessions.length} of ${allSessions.length} sessions this month have no roll call, so they're left out.` : "";
   const avgRating = checkins.length ? Math.round(checkins.reduce((t, c) => t + c.rating_1_to_5, 0) / checkins.length * 10) / 10 : null;
 
   const mgmt = el("textarea", { class: "report" }, rep ? rep.management_report : "");
@@ -88,8 +93,9 @@ async function show(body, month, squad) {
       el("p", {},
         el("span", { class: "stat" }, el("strong", {}, checkins.length), " check-ins"),
         el("span", { class: "stat" }, el("strong", {}, avgRating ?? "–"), " average rating (of 5)"),
-        el("span", { class: "stat" }, el("strong", {}, sessions.length), " sessions held"),
-        el("span", { class: "stat" }, el("strong", {}, avg ?? "–"), ` came on average (of ${att.players_in_group ?? 0} in ${squad})`))),
+        el("span", { class: "stat" }, el("strong", {}, sessions.length), " sessions with a roll call"),
+        el("span", { class: "stat" }, el("strong", {}, avg ?? "–"), ` came on average (of ${att.players_in_group ?? 0} in ${squad})`)),
+      attNote ? el("div", { class: "msg" }, attNote) : null),
     el("div", { class: "card" },
       el("h2", {}, "Report drafts"),
       el("p", { class: "muted" }, "The AI writes from the month goal, check-ins, any full plans and attendance counts. Player and coach names are not sent. Edit freely, then save. The coaches' note shows on their Check-ins page once you save as final."),

@@ -337,12 +337,19 @@ begin
                from public.session_checkins c
                where c.squad = p_squad and c.session_date >= v_month
                  and c.session_date < (v_month + interval '1 month')::date), '[]'::jsonb),
+    -- Attendance is recorded per player, so a group's turnout depends on each player's group
+    -- (Admin > Players). players_without_group and came_all_groups show when that's the gap,
+    -- and roll_call_taken shows sessions where nobody was marked at all.
     'attendance', jsonb_build_object(
       'players_in_group', (select count(*) from public.players p where p.active and p.squad = p_squad),
+      'players_without_group', (select count(*) from public.players p where p.active and p.squad is null),
       'sessions', coalesce((select jsonb_agg(jsonb_build_object(
             'date', se.session_date,
             'came', (select count(*) from public.attendance a join public.players p on p.id = a.player_id
-                     where a.session_id = se.id and p.squad = p_squad and a.status in ('present', 'late'))
+                     where a.session_id = se.id and p.squad = p_squad and a.status in ('present', 'late')),
+            'came_all_groups', (select count(*) from public.attendance a
+                     where a.session_id = se.id and a.status in ('present', 'late')),
+            'roll_call_taken', exists (select 1 from public.attendance a where a.session_id = se.id)
           ) order by se.session_date)
         from public.sessions se
         where not se.cancelled and se.session_date >= v_month

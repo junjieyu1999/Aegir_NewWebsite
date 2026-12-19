@@ -212,7 +212,8 @@ You get:
 - goal: the month goal the group's coaches set for themselves, with 3 ways they said they'd know it was reached and 4 weekly themes (week 4 is the checkpoint). It may be missing.
 - checkins: the coaches' quick notes after each session: the theme, how it went from 1 (rough) to 5 (great), one win, one concern and any notes. This is the main source.
 - plans: full session plans. These are optional, so most sessions won't have one, and that is normal, not a gap.
-- attendance: sessions held and how many players came, against players in the group.
+- attendance: club sessions in the month and, for each, how many players of this group came (came), how many came from all groups (came_all_groups) and whether a roll call was taken at all (roll_call_taken), plus players_in_group and players_without_group.
+  Attendance only counts toward a group once a player has been given that group. If players_in_group is 0, don't report turnout or list sessions: say in one line that attendance can't be shown for this group yet because no players have been put in it on the Players page, and mention players_without_group if it is above 0. Leave sessions with roll_call_taken false out of averages and say how many had no roll call.
 
 Write three drafts. A manager at the club checks and edits all three before anything is shared, so state only what the data supports, and say plainly where data is thin.
 
@@ -221,7 +222,7 @@ Write three drafts. A manager at the club checks and edits all three before anyt
    How sessions went: number of check-ins, the average rating and how it moved over the month, themes covered per week.
    Wins: the 2 or 3 wins that came up most.
    Concerns: recurring concerns, and any safety concern in full.
-   Attendance: sessions held, average turnout against players in the group, highest and lowest.
+   Attendance: sessions with a roll call, average turnout against players in the group, highest and lowest (or the one line above when the group has no players yet).
    Support to offer: 2 or 3 ways management could help the coaches next month (equipment, pool time, an extra coach, a workshop). Frame these as help, never as criticism of a coach.
    Keep it under 350 words. Use "- " for list lines. No Markdown headings or bold.
 
