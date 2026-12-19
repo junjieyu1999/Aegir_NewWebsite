@@ -12,10 +12,18 @@
 -- ---------------------------------------------------------------------------
 -- 1. Tables
 -- ---------------------------------------------------------------------------
+-- The training groups. U12 has two levels; plain 'U12' stays valid for players not placed yet and
+-- for records from before the split. To add or rename a group, change this list (and SQUADS in
+-- public/attendance/common.js), then run this file again.
+create or replace function public.squad_ok(p text)
+returns boolean language sql immutable as $$
+  select p in ('U12 Beginner', 'U12 Intermediate', 'U12', 'U16', 'U21', 'Masters');
+$$;
+
 create table if not exists public.month_goals (
   id uuid primary key default gen_random_uuid(),
   month date not null check (extract(day from month) = 1),       -- first day of the month
-  squad text not null check (squad in ('U12', 'U16', 'U21', 'Masters')),
+  squad text not null check (public.squad_ok(squad)),
   goal text not null check (length(btrim(goal)) > 0),
   measure_1 text, measure_2 text, measure_3 text,                 -- "3 ways we'll know"
   wk1_theme text, wk2_theme text, wk3_theme text, wk4_theme text, -- week 4 is the checkpoint
@@ -30,7 +38,7 @@ create table if not exists public.month_goals (
 create table if not exists public.session_plans (
   id uuid primary key default gen_random_uuid(),
   session_date date not null,
-  squad text not null check (squad in ('U12', 'U16', 'U21', 'Masters')),
+  squad text not null check (public.squad_ok(squad)),
   week smallint not null check (week between 1 and 4),
   theme text,
   goal text not null check (length(btrim(goal)) > 0),
@@ -66,7 +74,7 @@ alter table public.session_plans
 create table if not exists public.session_checkins (
   id uuid primary key default gen_random_uuid(),
   session_date date not null,
-  squad text not null check (squad in ('U12', 'U16', 'U21', 'Masters')),
+  squad text not null check (public.squad_ok(squad)),
   theme text,
   rating smallint not null check (rating between 1 and 5),        -- how it went, 1 to 5
   win text,
@@ -84,7 +92,7 @@ create index if not exists session_checkins_date_idx on public.session_checkins 
 create table if not exists public.monthly_reports (
   id uuid primary key default gen_random_uuid(),
   month date not null check (extract(day from month) = 1),
-  squad text not null check (squad in ('U12', 'U16', 'U21', 'Masters')),
+  squad text not null check (public.squad_ok(squad)),
   management_report text not null default '',
   coach_summary text not null default '',
   parent_summary text not null default '',
@@ -98,6 +106,21 @@ create table if not exists public.monthly_reports (
 );
 
 alter table public.monthly_reports add column if not exists coach_summary text not null default '';
+
+-- Tables made by an earlier version of this file still have the old fixed list of groups:
+-- swap any group check on them for squad_ok(), so the U12 levels can be saved.
+do $$
+declare t text; c record;
+begin
+  foreach t in array array['month_goals', 'session_plans', 'session_checkins', 'monthly_reports'] loop
+    for c in select conname from pg_constraint
+             where conrelid = format('public.%I', t)::regclass and contype = 'c'
+               and pg_get_constraintdef(oid) ilike '%squad%' loop
+      execute format('alter table public.%I drop constraint %I', t, c.conname);
+    end loop;
+    execute format('alter table public.%I add constraint %I check (public.squad_ok(squad))', t, t || '_squad_check');
+  end loop;
+end $$;
 
 alter table public.month_goals enable row level security;
 alter table public.session_checkins enable row level security;

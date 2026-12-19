@@ -69,11 +69,19 @@ alter table public.staff add column if not exists role text
   generated always as (case level when 2 then 'manager' else 'coach' end) stored;
 alter table public.staff add column if not exists created_at timestamptz not null default now();
 
+-- The training groups. U12 has two levels; plain 'U12' stays valid for players not placed yet and
+-- for records from before the split. To add or rename a group, change this list (and SQUADS in
+-- public/attendance/common.js), then run this file again.
+create or replace function public.squad_ok(p text)
+returns boolean language sql immutable as $$
+  select p in ('U12 Beginner', 'U12 Intermediate', 'U12', 'U16', 'U21', 'Masters');
+$$;
+
 -- Players: which group they train with (shown to coaches, set by management).
 alter table public.players add column if not exists squad text;
 alter table public.players drop constraint if exists players_squad_check;
 alter table public.players add constraint players_squad_check
-  check (squad is null or squad in ('U12', 'U16', 'U21', 'Masters'));
+  check (squad is null or public.squad_ok(squad));
 
 -- ---------------------------------------------------------------------------
 -- 2. Who is calling

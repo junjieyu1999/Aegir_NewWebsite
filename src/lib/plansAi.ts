@@ -206,7 +206,7 @@ const REPORT_SCHEMA = {
   additionalProperties: false,
 };
 
-const REPORT_SYSTEM = `You write the monthly training report for one age group at Aegir, a water polo club in Singapore. Sessions are 120 minutes.
+const REPORT_SYSTEM = `You write the monthly training report for one training group at Aegir, a water polo club in Singapore. A group is an age group, or a level within one (U12 has a Beginner and an Intermediate group with their own coaches). Sessions are 120 minutes.
 
 You get:
 - goal: the month goal the group's coaches set for themselves, with 3 ways they said they'd know it was reached and 4 weekly themes (week 4 is the checkpoint). It may be missing.

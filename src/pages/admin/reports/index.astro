@@ -34,7 +34,7 @@ startStaffPage("manager", () => {
   const d = new Date(t.slice(0, 7) + "-15T12:00:00Z");
   if (Number(t.slice(8, 10)) <= 7) d.setUTCMonth(d.getUTCMonth() - 1);
   const month = el("input", { type: "month", value: d.toISOString().slice(0, 7) });
-  const squad = el("select", {}, SQUADS.map((s) => el("option", { value: s }, s)));
+  const squad = el("select", {}, [...SQUADS, OLD_U12].map((s) => el("option", { value: s }, s === OLD_U12 ? "U12 (before the split)" : s)));
   const body = el("div");
   const load = () => show(body, month.value, squad.value);
   month.addEventListener("change", load);
