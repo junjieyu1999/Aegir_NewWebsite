@@ -48,9 +48,11 @@ h1{font-size:clamp(2rem,6.4vw,3.4rem);font-weight:850}h2{font-size:clamp(1.5rem,
 .tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:480px}th,td{text-align:left;padding:.8rem;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--navy);color:#fff}
 .notes{color:var(--muted);font-size:.95rem}
 /* form */
-.grid-form{display:grid;gap:2rem}.panel{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1.4rem}
-.form{display:grid;gap:1rem}.form label{display:grid;gap:.3rem;font-weight:700}
-.form input,.form select{font:inherit;min-height:50px;padding:.6rem .8rem;border:2px solid #b9d3df;border-radius:12px;background:#fff;color:var(--ink)}
+/* min-width:0 stops a long option (like a trial date with time and pool) from stretching the page past the screen on phones */
+.grid-form{display:grid;gap:2rem}.grid-form>*{min-width:0}.panel{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1.4rem}
+.form{display:grid;gap:1rem;min-width:0}.form label{display:grid;gap:.3rem;font-weight:700;min-width:0}
+.form input,.form select{font:inherit;width:100%;max-width:100%;min-width:0;min-height:50px;padding:.6rem .8rem;border:2px solid #b9d3df;border-radius:12px;background:#fff;color:var(--ink);text-overflow:ellipsis}
+.form .btn{width:100%}.cf-turnstile{max-width:100%}
 .form input:focus,.form select:focus{border-color:var(--mid)}.form input[aria-invalid=true],.form select[aria-invalid=true]{border-color:#c0392b}
 .form .check{display:flex;gap:.7rem;align-items:flex-start;font-weight:500}.form .check input{min-height:auto;width:24px;height:24px;flex:none;margin-top:.15rem}
 .hp{position:absolute!important;left:-9999px}.form-msg{font-weight:700;margin:0}.form-msg.err{color:#b3261e}.form-msg.ok{color:#0a7a50}
@@ -63,6 +65,7 @@ h1{font-size:clamp(2rem,6.4vw,3.4rem);font-weight:850}h2{font-size:clamp(1.5rem,
  .grid-form{grid-template-columns:1.1fr .9fr;align-items:start}.ftr-in{grid-template-columns:1.3fr 1fr 1fr}.sec{padding:4rem 0}.photo{min-height:300px}
 }
 @media(max-width:759px){.testi{grid-template-columns:1fr}.hdr-r .btn-sm{display:none}.hdr-r{margin-left:auto}}
+@media(max-width:420px){.panel{padding:1.1rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 img.photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border:0;padding:0;min-height:0;background:#0a2a4d}
