@@ -28,7 +28,6 @@ export const pools = [
     opens: "19:00",
     closes: "21:00",
     when: "Tuesday and Friday, 7–9pm",
-    // TODO: verify and fill in. Schema omits geo until both values are set.
     geo: null as null | { lat: number; lng: number },
   },
   {
@@ -38,8 +37,8 @@ export const pools = [
     postal: "528523",
     days: ["Sunday"] as string[],
     opens: "12:00",
-    closes: "14:00",
-    when: "Sunday, 12–2pm",
+    closes: "15:00",
+    when: "Sunday, 12–3pm",
     geo: null as null | { lat: number; lng: number },
   },
 ];
@@ -115,13 +114,13 @@ export const testimonials = [
 // Copied from the current site. VERIFY every line against the live site before launch.
 // Bios are placeholders for Junjie to edit.
 export const coaches = [
-  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", roles: ["Founder", "Women's national team coach"], bio: "Yu Lei founded Aegir in 2016 and coaches the women's national team. Yu Lei shapes how the club trains, from first-time swimmers to competition squads." },
   { name: "Toh Yida", photo: "/images/coaches/toh-yida.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)"], bio: "Yida coaches Aegir's players with a focus on sound technique and smart team play, and also coaches at Raffles Institution." },
   { name: "Yu Junjie", photo: "/images/coaches/yu-junjie.webp", roles: ["NROC water polo coach", "Former national team player", "Raffles Institution coach (A Division champion, 2025)"], bio: "Junjie is a former national team player who now coaches at Aegir and Raffles Institution. Junjie enjoys helping new players fall in love with the game." },
   { name: "Skyler Wang", photo: "/images/coaches/skyler-wang.webp", roles: ["NROC water polo coach", "Former youth national team player"], bio: "Skyler played for the youth national team and brings that experience to Aegir's younger players, with an emphasis on fun and fundamentals." },
   { name: "Derek Tan", photo: "/images/coaches/derek-tan.webp", roles: ["NROC water polo and swimming coach", "ACSI coach (C Division champion, 2025)"], bio: "Derek coaches both water polo and swimming, which helps new players build confidence in the water. Derek also coaches at ACS (Independent)." },
   { name: "Ben Peh", photo: "/images/coaches/ben-peh.webp", roles: ["NROC water polo coach", "Raffles Institution coach (A Division champion, 2025)", "Team Manager"], bio: "Ben coaches at Aegir and Raffles Institution and manages the team, keeping training and competitions running smoothly." },
   { name: "Keng Thiam", photo: "/images/coaches/keng-thiam.webp", roles: ["Lifesaving instructor, CPR-AED"], bio: "Keng Thiam is a lifesaving instructor trained in CPR-AED, and helps keep every session safe." },
+  { name: "Yu Lei", photo: "/images/coaches/yu-lei.webp", roles: ["Founder", "Women's national team coach"], bio: "Yu Lei founded Aegir in 2016 and coaches the women's national team. Yu Lei shapes how the club trains, from first-time swimmers to competition squads." },
 ];
 
 export const achievements = [
