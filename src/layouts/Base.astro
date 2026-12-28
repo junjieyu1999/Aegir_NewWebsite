@@ -27,8 +27,12 @@ const trialPath = zh ? "/zh/free-trial/" : "/free-trial/";
 const toggleHref = alt ?? (zh ? "/" : "/zh/");
 const toggleLabel = zh ? "English" : "中文";
 const t = zh
-  ? { cta: "预约免费体验", ctaShort: "免费体验", skip: "跳到主要内容", explore: "浏览", contact: "联系我们", priv: "隐私政策" }
-  : { cta: "Book a free trial", ctaShort: "Free trial", skip: "Skip to content", explore: "Explore", contact: "Contact", priv: "Privacy policy" };
+  ? { cta: "预约免费体验", ctaShort: "免费体验", skip: "跳到主要内容", explore: "浏览", contact: "联系我们", priv: "隐私政策", menu: "菜单", close: "关闭" }
+  : { cta: "Book a free trial", ctaShort: "Free trial", skip: "Skip to content", explore: "Explore", contact: "Contact", priv: "Privacy policy", menu: "Menu", close: "Close" };
+// Phone menu: the main tabs plus pages that only have a link in the page body or footer.
+const mobileNav: [string, string][] = zh
+  ? [...navZh, ["/pools/bishan/", "碧山泳池（英文）"], ["/pools/tampines/", "淡滨尼泳池（英文）"]]
+  : [...navEn, ["/free-trial/", "Free trial"], ["/pools/bishan/", "Bishan pool"], ["/pools/tampines/", "Tampines pool"], ["/about/", "About"], ["/blog/", "Blog"]];
 
 const trail = crumbs.length ? [{ name: homeName, href: homePath }, ...crumbs] : [];
 // Highlight the menu tab for the current page (and its sub-pages); the breadcrumb trail stays in the schema only.
@@ -94,8 +98,19 @@ const ogImage = `${SITE.url}/og-default.png`;
         <div class="hdr-r">
           <a class="lang" href={toggleHref} hreflang={zh ? "en-SG" : "zh-Hans"}>{toggleLabel}</a>
           <a class="btn btn-sm" href={trialPath} data-cta="header">{t.cta}</a>
+          <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" data-open={t.menu} data-close={t.close}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+            <span>{t.menu}</span>
+          </button>
         </div>
       </div>
+      <nav class="mnav" id="mnav" aria-label={t.menu} hidden>
+        <div class="wrap">
+          {mobileNav.map(([href, label]) => <a href={href} aria-current={isCurrent(href) ? "page" : undefined}>{label}</a>)}
+          <a class="mnav-lang" href={toggleHref} hreflang={zh ? "en-SG" : "zh-Hans"}>{toggleLabel}</a>
+          <a class="btn" href={trialPath} data-cta="menu">{t.cta}</a>
+        </div>
+      </nav>
     </header>
     <main id="main">
       <slot />
@@ -129,6 +144,23 @@ const ogImage = `${SITE.url}/og-default.png`;
       <a class="btn btn-ghost" href={SITE.whatsapp} data-cta="whatsapp">WhatsApp</a>
     </div>
     <script>
+      // Phone menu: open and close from the header button; close on Escape or when a link is tapped.
+      const menuBtn = document.querySelector<HTMLButtonElement>(".menu-btn");
+      const menu = document.getElementById("mnav");
+      if (menuBtn && menu) {
+        const label = menuBtn.querySelector("span")!;
+        const set = (open: boolean) => {
+          menu.hidden = !open;
+          menuBtn.setAttribute("aria-expanded", String(open));
+          label.textContent = (open ? menuBtn.dataset.close : menuBtn.dataset.open) ?? "";
+          document.body.classList.toggle("menu-open", open);
+        };
+        menuBtn.addEventListener("click", () => set(menu.hasAttribute("hidden")));
+        menu.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("a")) set(false); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hasAttribute("hidden")) { set(false); menuBtn.focus(); } });
+        window.matchMedia("(min-width: 760px)").addEventListener("change", (m) => { if (m.matches) set(false); });
+      }
+
       // Track WhatsApp clicks as a GA4 event (no-op if GA4 isn't configured).
       document.addEventListener("click", (e) => {
         const a = (e.target as HTMLElement).closest("a[href^='https://wa.me/']");

@@ -64,7 +64,13 @@ const thanks = zh ? "/zh/free-trial/thank-you/" : "/free-trial/thank-you/";
   <input type="hidden" name="source_page" value="" />
   <input type="hidden" name="t" value="" />
   <label class="check"><input type="checkbox" name="consent" required /> <span>{T.consent}</span></label>
-  {siteKey && <div class="cf-turnstile" data-sitekey={siteKey}></div>}
+  {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} data-size="flexible"></div>}
+  {siteKey && (
+    <script is:inline>
+      // The spam check needs 300px; on very narrow phones use its compact size instead.
+      (function () { var t = document.currentScript.previousElementSibling; if (t && t.offsetWidth && t.offsetWidth < 300) t.setAttribute("data-size", "compact"); })();
+    </script>
+  )}
   <button class="btn btn-lg" type="submit">{T.go}</button>
   <p class="form-msg" role="status"></p>
 </form>
