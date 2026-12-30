@@ -120,6 +120,7 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 | `/admin/attendance/` | 2 | Attendance dashboard and CSV export |
 | `/admin/trials/` | 2 | All trial sign-ups with parent contacts, status, CSV export |
 | `/admin/players/` | 2 | Add, edit and archive players, CSV export |
+| `/admin/name-requests/` | 2 | Players who couldn't find their name at check-in: add them, link them to an existing player, or dismiss |
 | `/attendance/plans/` | 1 | Quick check-in after each session, month goal per group, optional full plan, monthly notes from management |
 | `/admin/reports/` | 2 | AI-written monthly report drafts per group (management and parents), to edit and save |
 | `/admin/staff/` | 2 | Add logins, change a login's level, remove access |
@@ -131,6 +132,14 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 - The Supabase URL and publishable (anon) key default to the attendance app's values. Override them with `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` if needed. Never put the service_role key in a `PUBLIC_` variable.
 - QR codes now point to `/attendance/check-in/` on this site. Old printed or shared links to the separate attendance site keep working only while that site stays up.
 - These pages are left out of the sitemap and blocked in robots.txt.
+
+## "Can't find your name?" at check-in (added Dec 2026)
+
+- On `/attendance/check-in/` a player who isn't on the list taps **Can't find your name?** and sends their full name, birth year, group (or "Not sure") and an optional note. No contact details are asked for.
+- It is saved through `request_missing_name()` in `supabase/name_requests.sql`, which only works with the session's live QR code while check-in is open, limits each session to 25 requests, and turns away a name that is already on the active list. The public key can't read the requests.
+- The page posts to `/api/attendance/name-request/`, which saves the request and emails management with Resend (the same `RESEND_API_KEY` and `EMAIL_FROM` as trial sign-ups) at `ATTENDANCE_NOTIFY_EMAIL`, or `CLUB_NOTIFY_EMAIL` when that is blank. If the website route can't be reached, the page saves straight to the database and only the email is skipped.
+- Management handles them on `/admin/name-requests/`: **Add as new player** (name, group and birth year can be corrected), **Already on the list** (links to a similar name and makes an archived player active again) or **Dismiss**. Adding or linking can mark the player for that session, late if the request came more than 15 minutes after the start. The Management overview shows how many are waiting.
+- Handled requests are deleted after 90 days. Setup: run `supabase/name_requests.sql` after `roles.sql`. It is safe to run again.
 
 ## Check-ins, month goals and monthly reports (added Dec 2026)
 
