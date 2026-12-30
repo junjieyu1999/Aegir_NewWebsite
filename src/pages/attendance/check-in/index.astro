@@ -74,9 +74,10 @@ function draw(filter) {
   if (!missing) { missing = el("div", { id: "missing" }); app.append(missing); }
   const none = f && !shown.length;
   missing.className = "missing" + (none ? " card big" : "");
-  missing.replaceChildren(
+  // replaceChildren() would print a null as the text "null", so leave the hint out instead.
+  missing.replaceChildren(...[
     none ? el("p", {}, `No name matches "${filter.trim()}". Try your first name only, or:`) : null,
-    el("button", { class: none ? "primary" : "", onclick: () => askToBeAdded(none ? filter.trim() : "") }, "Can't find your name?"));
+    el("button", { class: none ? "primary" : "", onclick: () => askToBeAdded(none ? filter.trim() : "") }, "Can't find your name?")].filter(Boolean));
 }
 
 // A player who isn't on the list sends their details. They wait in a list for management to add,

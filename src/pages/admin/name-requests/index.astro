@@ -70,7 +70,7 @@ function card(r) {
     r.note ? el("div", { class: "note" }, `"${r.note}"`) : null,
   ];
   if (r.status !== "pending") {
-    box.replaceChildren(...head, el("div", { class: "meta" },
+    box.replaceChildren(...head.filter(Boolean), el("div", { class: "meta" },
       (r.player_name ? `Player: ${r.player_name}. ` : "") + `${r.handled_by ? "By " + r.handled_by.split("@")[0] + ", " : ""}${r.handled_at ? fmtWhen(r.handled_at) : ""}`));
     return box;
   }
@@ -79,10 +79,10 @@ function card(r) {
     el("button", { class: "primary", onclick: () => addForm(r, box) }, "Add as new player"),
     matches.length ? el("button", { onclick: () => linkForm(r, box) }, "Already on the list") : null,
     el("button", { onclick: () => dismiss(r, box) }, "Dismiss"));
-  box.replaceChildren(...head,
+  box.replaceChildren(...[...head,
     matches.length ? el("div", { class: "matches" }, "Similar names already on the list:",
       el("ul", {}, ...matches.map(m => el("li", {}, `${m.name} (${m.squad ? squadLabel(m.squad) : "no group"}${m.birth_year ? ", born " + m.birth_year : ""})${m.active ? "" : " – archived"}`)))) : null,
-    actions, el("div", { class: "out" }));
+    actions, el("div", { class: "out" })].filter(Boolean));
   return box;
 }
 
