@@ -11,6 +11,12 @@ import StaffNav from "~/components/StaffNav.astro";
   .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
   .tile .v { font-size: 32px; font-weight: 700; line-height: 1.1; }
   .tile .l { color: var(--ink2); font-size: 13px; }
+  .tile.main { border-color: var(--accent); }
+  .tile .s { color: var(--ink2); font-size: 12px; margin-top: 2px; }
+  .filters input, .filters select { min-height: 42px; }
+  #dates { display: contents; } #dates[hidden] { display: none; }
+  .range-note { margin: 0 0 12px; font-size: 14px; color: var(--ink2); }
+  @media (max-width: 640px) { .tiles { grid-template-columns: 1fr 1fr; } .tile .v { font-size: 26px; } .filters label { flex: 1 1 140px; } }
   .charts { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
   @media (max-width: 800px) { .charts { grid-template-columns: 1fr; } }
   .chartbox { position: relative; height: 260px; }
@@ -67,30 +73,45 @@ function exportCsv() {
   downloadCsv(`aegir-attendance-${from}-to-${to}.csv`, rows);
 }
 
+// Time ranges. The page opens on today; picking another range (or typing dates) redraws everything.
+const RANGES = [["today", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"],
+  ["year", "This year"], ["all", "Everything"], ["custom", "Pick dates"]];
+const shiftDay = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+function applyRange() {
+  const r = $("#range").value, today = sgToday();
+  const first = D && D.sessions.length ? D.sessions.map(s => s.date).sort()[0] : today;
+  const from = r === "today" ? today : r === "year" ? today.slice(0, 4) + "-01-01" : r === "all" ? first : r === "custom" ? $("#from").value : shiftDay(today, -(Number(r) - 1));
+  if (r !== "custom") { $("#from").value = from; $("#to").value = today; }
+  $("#dates").hidden = r !== "custom";
+  update();
+}
+
 function buildShell() {
-  const t = new Date(sgToday() + "T12:00:00Z"); const f = new Date(t); f.setUTCDate(f.getUTCDate() - 90);
-  const iso = (d) => d.toISOString().slice(0, 10);
+  const today = sgToday();
   $("#app").replaceChildren(
     el("div", { class: "card" }, el("div", { class: "filters" },
-      el("label", {}, "From", el("input", { id: "from", type: "text", value: iso(f), placeholder: "YYYY-MM-DD", oninput: update })),
-      el("label", {}, "To", el("input", { id: "to", type: "text", value: iso(t), placeholder: "YYYY-MM-DD", oninput: update })),
+      el("label", {}, "Time", el("select", { id: "range", onchange: applyRange }, ...RANGES.map(([v, t]) => el("option", { value: v }, t)))),
+      el("span", { id: "dates", hidden: true },
+        el("label", {}, "From", el("input", { id: "from", type: "date", value: today, onchange: update })),
+        el("label", {}, "To", el("input", { id: "to", type: "date", value: today, onchange: update }))),
       el("label", {}, "Find player", el("input", { id: "q", type: "search", placeholder: "Name…", oninput: update })),
       el("label", {}, "Show", el("select", { id: "scope", onchange: update },
         el("option", { value: "active" }, "Active players"), el("option", { value: "all" }, "All players"))),
       el("label", {}, "Players", el("select", { id: "watch", onchange: update },
         el("option", { value: "all" }, "Everyone"), el("option", { value: "watch" }, "Watch-list only"))),
       el("button", { onclick: exportCsv }, "Download CSV"))),
+    el("p", { class: "range-note", id: "rangeNote" }),
     el("div", { class: "tiles", id: "tiles" }),
     el("div", { class: "charts" },
-      el("div", { class: "card" }, el("h2", {}, "Attendance rate by session"), el("div", { class: "chartbox" }, el("canvas", { id: "c1" }))),
-      el("div", { class: "card" }, el("h2", {}, "Average rate by weekday"), el("div", { class: "chartbox" }, el("canvas", { id: "c2" })))),
+      el("div", { class: "card" }, el("h2", {}, "Kids at each session"), el("div", { class: "chartbox" }, el("canvas", { id: "c1" }))),
+      el("div", { class: "card" }, el("h2", {}, "Average kids by weekday"), el("div", { class: "chartbox" }, el("canvas", { id: "c2" })))),
     el("div", { class: "card" }, el("h2", {}, "Players (click a row for their recent sessions)"),
       el("div", { class: "scroll" }, el("table", {}, el("thead", { id: "thead" }), el("tbody", { id: "tbody" })))));
 }
 
 function compute() {
   const from = $("#from").value.trim(), to = $("#to").value.trim(), q = $("#q").value.trim().toLowerCase();
-  const sessions = D.sessions.filter(s => !s.cancelled && s.date >= from && s.date <= to);
+  const sessions = D.sessions.filter(s => !s.cancelled && s.date >= from && s.date <= to).sort((a, b) => a.date.localeCompare(b.date));
   const status = new Map(D.attendance.map(a => [a.s + "|" + a.p, a.status]));
   const pool = D.players.filter(p => ($("#scope").value === "all" || p.active) && p.name.toLowerCase().includes(q));
   const rows = pool.map(p => {
@@ -127,12 +148,20 @@ function update() {
   const watch = rows.filter(r => r.streak >= 2);
   const totAtt = rows.reduce((a, r) => a + r.att, 0), totDen = rows.reduce((a, r) => a + r.denom, 0);
   const avgHere = per.length ? per.reduce((a, s) => a + s.here, 0) / per.length : null;
-  const tile = (v, l) => el("div", { class: "tile" }, el("div", { class: "v" }, v), el("div", { class: "l" }, l));
-  $("#tiles").replaceChildren(
-    tile(pct(totDen ? totAtt / totDen : null), "Overall attendance rate"),
+  const kids = rows.filter(r => r.att > 0).length;        // different kids who came at least once
+  const onList = rows.filter(r => r.p.active).length;
+  const from = $("#from").value, to = $("#to").value;
+  const oneDay = from === to;
+  $("#rangeNote").textContent = (oneDay ? (from === sgToday() ? "Today, " : "") + fmtDate(from) : `${fmtDate(from)} to ${fmtDate(to)}`)
+    + (sessions.length ? `: ${sessions.length} session${sessions.length === 1 ? "" : "s"}` : ": no session held" + (from === sgToday() && oneDay ? " yet. A session appears once a coach opens it." : "."));
+  const tile = (v, l, sub, main) => el("div", { class: "tile" + (main ? " main" : "") }, el("div", { class: "v" }, v), el("div", { class: "l" }, l), sub ? el("div", { class: "s" }, sub) : null);
+  $("#tiles").replaceChildren(...[
+    tile(kids, oneDay ? "Kids who came" : "Different kids who came", `out of ${onList} on the list`, true),
+    oneDay ? null : tile(totAtt, "Check-ins in total", "every kid at every session"),
+    tile(pct(totDen ? totAtt / totDen : null), "Attendance rate", totDen ? `${totAtt} of ${totDen} expected` : null),
     tile(sessions.length, "Sessions held"),
-    tile(avgHere == null ? "–" : avgHere.toFixed(1), "Average players per session"),
-    tile(watch.length, "On watch-list (missed 2+ in a row)"));
+    oneDay ? null : tile(avgHere == null ? "–" : avgHere.toFixed(1), "Average kids per session"),
+    tile(watch.length, "On watch-list", "missed 2+ in a row")].filter(Boolean));
   drawCharts(per);
   drawTable(rows);
 }
@@ -140,23 +169,23 @@ function update() {
 function drawCharts(per) {
   const accent = css("--accent"), ink2 = css("--ink2"), line = css("--line");
   const common = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-    scales: { y: { min: 0, max: 100, ticks: { color: ink2, callback: v => v + "%" }, grid: { color: line } },
+    scales: { y: { min: 0, ticks: { color: ink2, precision: 0 }, grid: { color: line } },
               x: { ticks: { color: ink2 }, grid: { display: false } } } };
   charts.c1 && charts.c1.destroy(); charts.c2 && charts.c2.destroy();
   const pts = per.filter(s => s.rate != null);
-  charts.c1 = new Chart($("#c1"), { type: "line",
-    data: { labels: pts.map(s => fmtDate(s.date)), datasets: [{ data: pts.map(s => Math.round(s.rate * 100)),
-      borderColor: accent, backgroundColor: accent, borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: .25 }] },
+  charts.c1 = new Chart($("#c1"), { type: pts.length > 1 ? "line" : "bar",
+    data: { labels: pts.map(s => fmtDate(s.date)), datasets: [{ data: pts.map(s => s.here),
+      borderColor: accent, backgroundColor: accent, borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: .25, borderRadius: 4, maxBarThickness: 48 }] },
     options: { ...common, plugins: { ...common.plugins, tooltip: { callbacks: {
-      label: (c) => `${c.parsed.y}% (${pts[c.dataIndex].here} players)` } } } } });
+      label: (c) => `${c.parsed.y} kids (${Math.round(pts[c.dataIndex].rate * 100)}%)` } } } } });
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], by = {};
-  for (const s of pts) { const d = days[new Date(s.date + "T12:00:00Z").getUTCDay()]; (by[d] = by[d] || []).push(s.rate); }
+  for (const s of pts) { const d = days[new Date(s.date + "T12:00:00Z").getUTCDay()]; (by[d] = by[d] || []).push(s.here); }
   const labels = days.filter(d => by[d]);
   charts.c2 = new Chart($("#c2"), { type: "bar",
-    data: { labels, datasets: [{ data: labels.map(d => Math.round(100 * by[d].reduce((a, b) => a + b, 0) / by[d].length)),
+    data: { labels, datasets: [{ data: labels.map(d => Math.round(10 * by[d].reduce((a, b) => a + b, 0) / by[d].length) / 10),
       backgroundColor: accent, borderRadius: 4, maxBarThickness: 48 }] },
     options: { ...common, plugins: { ...common.plugins, tooltip: { callbacks: {
-      label: (c) => `${c.parsed.y}% over ${by[labels[c.dataIndex]].length} sessions` } } } } });
+      label: (c) => `${c.parsed.y} kids on average over ${by[labels[c.dataIndex]].length} sessions` } } } } });
 }
 
 const COLS = [["name", "Player"], ["rate", "Rate"], ["att", "Attended"], ["n", "Sessions"], ["last", "Last seen"], ["streak", "Missed in a row"]];

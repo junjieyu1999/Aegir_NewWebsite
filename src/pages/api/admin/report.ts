@@ -28,7 +28,8 @@ export const POST: APIRoute = async ({ request }) => {
     console.error("admin/report data:", error?.message || namesErr?.message);
     return json(500, { error: "Could not read the month's data. Has supabase/plans.sql been run?" });
   }
-  const { report: _old, ...input } = data as Record<string, unknown>;
+  // Coach names stay out of what goes to the AI model.
+  const { report: _old, coaches: _coaches, ...input } = data as Record<string, unknown>;
   const plans = (input.plans as unknown[]) ?? [];
   const checkins = (input.checkins as unknown[]) ?? [];
   if (!input.goal && !plans.length && !checkins.length)

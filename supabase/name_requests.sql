@@ -1,4 +1,4 @@
--- "Can't find my name?" requests from the player check-in page.
+-- Player requests from the check-in page: "Can't find my name?" and "My birth year is wrong".
 -- Run once in Supabase > SQL Editor, after schema.sql and roles.sql. Safe to run again.
 --
 -- How it works
@@ -13,6 +13,8 @@
 --     player, links the request to a player who is already on the list, or dismisses it.
 --     Adding or linking can also mark the player present for that session.
 --   * No contact details or ID numbers are collected: only what a players row needs.
+--   * A player whose birth year is refused can say which year is right. Management checks it and
+--     corrects the player's birth year (which also unlocks check-in) or dismisses it.
 --   * Handled requests are deleted after 90 days.
 
 create table if not exists public.player_requests (
@@ -40,6 +42,18 @@ create table if not exists public.player_requests (
   constraint player_requests_note_check check (note is null or length(note) <= 200),
   constraint player_requests_status_check check (status in ('pending', 'added', 'linked', 'dismissed'))
 );
+-- Added 30 Dec 2026: the kind of request, and for a birth year fix, the player it is about.
+alter table public.player_requests add column if not exists kind text not null default 'missing';
+alter table public.player_requests add column if not exists target_player uuid null;
+alter table public.player_requests drop constraint if exists player_requests_kind_check;
+alter table public.player_requests add constraint player_requests_kind_check check (kind in ('missing', 'birth_year'));
+alter table public.player_requests drop constraint if exists player_requests_target_fkey;
+alter table public.player_requests add constraint player_requests_target_fkey
+  foreign key (target_player) references public.players (id) on delete cascade;
+alter table public.player_requests drop constraint if exists player_requests_status_check;
+alter table public.player_requests add constraint player_requests_status_check
+  check (status in ('pending', 'added', 'linked', 'fixed', 'dismissed'));
+
 create index if not exists player_requests_status_idx on public.player_requests using btree (status, created_at desc);
 create index if not exists player_requests_session_idx on public.player_requests using btree (session_id);
 
@@ -92,7 +106,8 @@ begin
 
   -- The same request for this session is already waiting.
   if exists (select 1 from public.player_requests
-              where session_id = v_session.id and status = 'pending' and lower(player_name) = lower(v_name)) then
+              where session_id = v_session.id and status = 'pending' and kind = 'missing'
+                and lower(player_name) = lower(v_name)) then
     return jsonb_build_object('ok', true, 'already', true, 'name', v_name);
   end if;
 
@@ -116,6 +131,53 @@ begin
 end;
 $$;
 
+-- A player whose birth year is refused at check-in says which year is right.
+-- The current birth year on file is never sent back.
+create or replace function public.request_birth_year_fix(
+  p_token text, p_player_id uuid, p_birth_year integer, p_note text default null)
+returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  v_session public.sessions%rowtype;
+  v_player public.players%rowtype;
+  v_note text := nullif(left(regexp_replace(btrim(coalesce(p_note, '')), '\s+', ' ', 'g'), 200), '');
+  v_id uuid;
+begin
+  select * into v_session from public.sessions where token = coalesce(p_token, '') limit 1;
+  if not found or v_session.cancelled then
+    return jsonb_build_object('ok', false, 'message', 'This QR code is not active. Please scan the code your coach is showing.');
+  end if;
+  if now() < v_session.starts_at - interval '30 minutes' or now() > v_session.ends_at + interval '30 minutes' then
+    return jsonb_build_object('ok', false, 'message', 'Check-in is closed for this session. Please tell your coach.');
+  end if;
+  select * into v_player from public.players where id = p_player_id and active;
+  if not found then
+    return jsonb_build_object('ok', false, 'message', 'We could not find that player. Please tell your coach.');
+  end if;
+  if p_birth_year is null or p_birth_year < 1990 or p_birth_year > 2035 then
+    return jsonb_build_object('ok', false, 'field', 'birth_year', 'message', 'Type your birth year, like 2012.');
+  end if;
+  if exists (select 1 from public.player_requests
+              where session_id = v_session.id and status = 'pending' and kind = 'birth_year'
+                and target_player = v_player.id) then
+    return jsonb_build_object('ok', true, 'already', true, 'name', v_player.display_name);
+  end if;
+  if (select count(*) from public.player_requests where session_id = v_session.id) >= 25 then
+    return jsonb_build_object('ok', false, 'message', 'We can''t take more requests for this session. Please tell your coach.');
+  end if;
+
+  insert into public.player_requests (kind, target_player, session_id, session_date, player_name, birth_year, squad, note)
+  values ('birth_year', v_player.id, v_session.id, v_session.session_date, v_player.display_name, p_birth_year, v_player.squad, v_note)
+  returning id into v_id;
+
+  delete from public.player_requests
+   where status <> 'pending' and coalesce(handled_at, created_at) < now() - interval '90 days';
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'name', v_player.display_name, 'squad', v_player.squad,
+                            'session_date', v_session.session_date);
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 2. Management (level 2)
 -- ---------------------------------------------------------------------------
@@ -129,12 +191,15 @@ begin
   perform public.require_level(2);
   return coalesce((
     select jsonb_agg(jsonb_build_object(
-             'id', r.id, 'created_at', r.created_at, 'session_id', r.session_id, 'session_date', r.session_date,
+             'id', r.id, 'kind', r.kind, 'created_at', r.created_at, 'session_id', r.session_id, 'session_date', r.session_date,
+             'target', (select jsonb_build_object('id', t.id, 'name', t.display_name, 'birth_year', t.birth_year,
+                                                  'squad', t.squad, 'active', t.active, 'locked', t.locked_until > now())
+                          from public.players t where t.id = r.target_player),
              'name', r.player_name, 'birth_year', r.birth_year, 'squad', r.squad, 'note', r.note,
              'status', r.status, 'handled_at', r.handled_at, 'handled_by', r.handled_by,
              'player_id', r.player_id, 'player_name', (select display_name from public.players where id = r.player_id),
              'session_open', (s.id is not null and not s.cancelled),
-             'matches', coalesce((
+             'matches', case when r.kind <> 'missing' then '[]'::jsonb else coalesce((
                select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.display_name, 'squad', m.squad,
                                                    'active', m.active, 'birth_year', m.birth_year)
                                 order by m.exact desc, m.same_year desc, m.active desc, m.display_name)
@@ -150,7 +215,7 @@ begin
                                         on a.w = b.w
                                      where length(a.w) >= 3)
                       order by 6 desc, 7 desc nulls last, 4 desc, 2
-                      limit 5) m), '[]'::jsonb))
+                      limit 5) m), '[]'::jsonb) end)
            order by r.created_at desc)
     from public.player_requests r
     left join public.sessions s on s.id = r.session_id
@@ -206,6 +271,7 @@ begin
   select * into r from public.player_requests where id = p_id for update;
   if not found then raise exception 'Request not found'; end if;
   if r.status <> 'pending' then raise exception 'This request has already been handled'; end if;
+  if r.kind <> 'missing' then raise exception 'This is a birth year request'; end if;
   if length(v_name) = 0 then raise exception 'Enter the player''s name'; end if;
   if exists (select 1 from public.players where lower(display_name) = lower(v_name)) then
     raise exception 'Another player already has that name. Use "Already on the list" instead, or change the name.';
@@ -241,6 +307,7 @@ begin
   select * into r from public.player_requests where id = p_id for update;
   if not found then raise exception 'Request not found'; end if;
   if r.status <> 'pending' then raise exception 'This request has already been handled'; end if;
+  if r.kind <> 'missing' then raise exception 'This is a birth year request'; end if;
   select active into v_was_active from public.players where id = p_player_id for update;
   if not found then raise exception 'Player not found'; end if;
   if not v_was_active then
@@ -255,6 +322,35 @@ begin
      set status = 'linked', player_id = p_player_id, handled_at = now(), handled_by = auth.jwt() ->> 'email'
    where id = p_id;
   return jsonb_build_object('player_id', p_player_id, 'marked', v_marked, 'reactivated', not v_was_active);
+end;
+$$;
+
+-- Correct the birth year of the player a request is about. This also clears any check-in lock
+-- from wrong tries, so the player can check in straight away.
+create or replace function public.admin_fix_birth_year(p_id uuid, p_birth_year integer, p_mark_present boolean default true)
+returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  r public.player_requests%rowtype;
+  v_marked boolean := false;
+begin
+  perform public.require_level(2);
+  select * into r from public.player_requests where id = p_id for update;
+  if not found then raise exception 'Request not found'; end if;
+  if r.status <> 'pending' then raise exception 'This request has already been handled'; end if;
+  if r.kind <> 'birth_year' or r.target_player is null then raise exception 'This is not a birth year request'; end if;
+  if p_birth_year is null or p_birth_year < 1990 or p_birth_year > 2035 then
+    raise exception 'Birth year must be between 1990 and 2035';
+  end if;
+  update public.players set birth_year = p_birth_year, failed_attempts = 0, locked_until = null
+   where id = r.target_player;
+  if coalesce(p_mark_present, false) then
+    v_marked := public.mark_from_request(r, r.target_player);
+  end if;
+  update public.player_requests
+     set status = 'fixed', player_id = r.target_player, handled_at = now(), handled_by = auth.jwt() ->> 'email'
+   where id = p_id;
+  return jsonb_build_object('player_id', r.target_player, 'marked', v_marked);
 end;
 $$;
 
@@ -275,6 +371,8 @@ $$;
 -- ---------------------------------------------------------------------------
 revoke all on function public.request_missing_name(text, text, integer, text, text) from public;
 grant execute on function public.request_missing_name(text, text, integer, text, text) to anon, authenticated;
+revoke all on function public.request_birth_year_fix(text, uuid, integer, text) from public;
+grant execute on function public.request_birth_year_fix(text, uuid, integer, text) to anon, authenticated;
 
 revoke all on function public.mark_from_request(public.player_requests, uuid) from public, anon, authenticated;
 
@@ -285,7 +383,8 @@ begin
   foreach f in array array[
     'admin_name_requests(text)', 'admin_name_request_count()',
     'admin_add_from_request(uuid, text, text, integer, boolean)',
-    'admin_link_request(uuid, uuid, boolean)', 'admin_dismiss_request(uuid)'
+    'admin_link_request(uuid, uuid, boolean)', 'admin_dismiss_request(uuid)',
+    'admin_fix_birth_year(uuid, integer, boolean)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);

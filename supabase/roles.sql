@@ -83,6 +83,25 @@ alter table public.players drop constraint if exists players_squad_check;
 alter table public.players add constraint players_squad_check
   check (squad is null or public.squad_ok(squad));
 
+-- Staff: the name shown on check-ins and reports, and the group each coach usually takes.
+-- The default group only pre-fills the coach's forms: any coach can still pick any group.
+alter table public.staff add column if not exists display_name text;
+alter table public.staff add column if not exists default_squad text;
+alter table public.staff drop constraint if exists staff_display_name_check;
+alter table public.staff add constraint staff_display_name_check
+  check (display_name is null or length(btrim(display_name)) between 1 and 40);
+alter table public.staff drop constraint if exists staff_default_squad_check;
+alter table public.staff add constraint staff_default_squad_check
+  check (default_squad is null or public.squad_ok(default_squad));
+
+-- A staff member's name for pages: their display name, or the username part of the login.
+create or replace function public.staff_name(p_email text)
+returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select nullif(btrim(display_name), '') from public.staff where lower(email) = lower(p_email)),
+                  split_part(coalesce(p_email, ''), '@', 1));
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 2. Who is calling
 -- ---------------------------------------------------------------------------
@@ -123,6 +142,18 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 3. Level 1 (coaches and management)
 -- ---------------------------------------------------------------------------
+-- The signed-in staff member's own name, level and usual group (pre-fills the coach forms).
+create or replace function public.my_staff_profile()
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.require_level(1);
+  return (select jsonb_build_object('email', email, 'level', level, 'name', public.staff_name(email),
+                                    'default_squad', default_squad)
+            from public.staff where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+end;
+$$;
+
 -- Player list for the pool deck: names, groups and recent attendance. No birth years.
 create or replace function public.coach_players()
 returns jsonb
@@ -248,10 +279,27 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   perform public.require_level(2);
   return coalesce((
-    select jsonb_agg(jsonb_build_object('email', email, 'level', level, 'created_at', created_at)
+    select jsonb_agg(jsonb_build_object('email', email, 'level', level, 'created_at', created_at,
+                                        'display_name', display_name, 'default_squad', default_squad)
                      order by level desc, email)
     from public.staff
   ), '[]'::jsonb);
+end;
+$$;
+
+-- Name and usual group for a staff login. Blank clears either.
+create or replace function public.admin_set_staff_profile(p_email text, p_name text, p_squad text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_squad text := nullif(btrim(coalesce(p_squad, '')), '');
+begin
+  perform public.require_level(2);
+  if v_squad is not null and not public.squad_ok(v_squad) then raise exception 'Unknown group %', v_squad; end if;
+  update public.staff
+     set display_name = nullif(left(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40), ''), default_squad = v_squad
+   where lower(email) = lower(btrim(p_email));
+  if not found then raise exception 'No staff login %', p_email; end if;
 end;
 $$;
 
@@ -294,11 +342,12 @@ declare
   f text;
 begin
   foreach f in array array[
-    'my_level()', 'my_role()', 'is_manager()', 'require_level(integer)',
+    'my_level()', 'my_role()', 'is_manager()', 'require_level(integer)', 'staff_name(text)', 'my_staff_profile()',
     'coach_players()', 'coach_trials()', 'coach_mark_trial(uuid, boolean)',
     'admin_trial_leads(integer)', 'admin_set_trial_status(uuid, text)',
     'admin_players()', 'admin_save_player(uuid, text, text, integer, boolean, date)',
-    'admin_staff()', 'admin_set_staff(text, integer)', 'admin_remove_staff(text)'
+    'admin_staff()', 'admin_set_staff(text, integer)', 'admin_remove_staff(text)',
+    'admin_set_staff_profile(text, text, text)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);

@@ -26,7 +26,7 @@ startStaffPage("manager", async () => {
     el("div", { class: "tiles" },
       tile("/admin/attendance/", "Attendance dashboard", "Attendance rates, sessions, players who have missed 2 or more in a row, and a CSV download."),
       tile("/admin/trials/", "Trial sign-ups", "Every trial booking with parent contacts and follow-up status, and a CSV download."),
-      tile("/admin/name-requests/", "Name requests", "Players who couldn't find their name at check-in, waiting for you to add them."),
+      tile("/admin/name-requests/", "Check-in requests", "Players who couldn't find their name at check-in, or whose birth year didn't work, waiting for you."),
       tile("/admin/players/", "Players and groups", "Add players, set their group and birth year, or archive players who have left."),
       tile("/admin/reports/", "Monthly reports", "AI-written drafts of each group's month: one for management, a note for the coaches and one for parents, to check and edit."),
       tile("/admin/staff/", "Staff logins", "Add coach and management logins, change a level, or remove access.")),
@@ -40,7 +40,7 @@ startStaffPage("manager", async () => {
   const { data: waiting, error } = await sb.rpc("admin_name_request_count");
   if (!error && waiting > 0) {
     $("#app").prepend(el("a", { href: "/admin/name-requests/", class: "card msg", style: "display:block;margin-bottom:12px" },
-      `${waiting} ${waiting === 1 ? "player is" : "players are"} waiting to be added from check-in. Open name requests →`));
+      `${waiting} check-in ${waiting === 1 ? "request is" : "requests are"} waiting for you. Open check-in requests →`));
   }
 });
 </script>

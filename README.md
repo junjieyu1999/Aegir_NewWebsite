@@ -120,7 +120,7 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 | `/admin/attendance/` | 2 | Attendance dashboard and CSV export |
 | `/admin/trials/` | 2 | All trial sign-ups with parent contacts, status, CSV export |
 | `/admin/players/` | 2 | Add, edit and archive players, CSV export |
-| `/admin/name-requests/` | 2 | Players who couldn't find their name at check-in: add them, link them to an existing player, or dismiss |
+| `/admin/name-requests/` | 2 | Check-in requests: players who couldn't find their name (add, link or dismiss) and wrong birth years (fix or dismiss) |
 | `/attendance/plans/` | 1 | Quick check-in after each session, month goal per group, optional full plan, monthly notes from management |
 | `/admin/reports/` | 2 | AI-written monthly report drafts per group (management and parents), to edit and save |
 | `/admin/staff/` | 2 | Add logins, change a login's level, remove access |
@@ -133,12 +133,20 @@ Every staff login has a **level** in the `staff` table: **1 = coach**, **2 = man
 - QR codes now point to `/attendance/check-in/` on this site. Old printed or shared links to the separate attendance site keep working only while that site stays up.
 - These pages are left out of the sitemap and blocked in robots.txt.
 
+## Coach names, usual groups and passwords (added 30 Dec 2026)
+
+- On `/admin/staff/` each login has a **name on check-ins** and a **usual group**. The usual group only pre-fills that coach's check-in, month goal and plan forms; they can pick any group. "Groups and their coaches" shows each group's usual coaches and who sent check-ins for it in a month, including coaches covering another group. Monthly reports list the same.
+- Coach names stay out of what is sent to the AI for monthly reports.
+- Passwords: management sets a temporary password when adding a login, or with **Reset password** on `/admin/staff/` (via `/api/admin/staff/`, which needs `SUPABASE_SERVICE_ROLE_KEY`). At the next sign-in the person must choose their own. Anyone signed in can use **change password** in the page header, which asks for their current password first. There is no reset by email, because staff usernames aren't real email addresses.
+- Setup: run `supabase/roles.sql`, then `supabase/plans.sql`, then `supabase/name_requests.sql` again. All are safe to run again.
+
 ## "Can't find your name?" at check-in (added Dec 2026)
 
 - On `/attendance/check-in/` a player who isn't on the list taps **Can't find your name?** and sends their full name, birth year, group (or "Not sure") and an optional note. No contact details are asked for.
 - It is saved through `request_missing_name()` in `supabase/name_requests.sql`, which only works with the session's live QR code while check-in is open, limits each session to 25 requests, and turns away a name that is already on the active list. The public key can't read the requests.
 - The page posts to `/api/attendance/name-request/`, which saves the request and emails management with Resend (the same `RESEND_API_KEY` and `EMAIL_FROM` as trial sign-ups) at `ATTENDANCE_NOTIFY_EMAIL`, or `CLUB_NOTIFY_EMAIL` when that is blank. If the website route can't be reached, the page saves straight to the database and only the email is skipped.
 - Management handles them on `/admin/name-requests/`: **Add as new player** (name, group and birth year can be corrected), **Already on the list** (links to a similar name and makes an archived player active again) or **Dismiss**. Adding or linking can mark the player for that session, late if the request came more than 15 minutes after the start. The Management overview shows how many are waiting.
+- A player whose birth year is refused (or who is locked out after wrong tries) can tap **My birth year is right, tell the club** and send the year they think is right. Management sees it on the same page and can **Change birth year**, which also clears the lock and can mark them for that session.
 - Handled requests are deleted after 90 days. Setup: run `supabase/name_requests.sql` after `roles.sql`. It is safe to run again.
 
 ## Check-ins, month goals and monthly reports (added Dec 2026)
