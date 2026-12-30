@@ -1,7 +1,7 @@
 ---
 // Staff tabs. Hidden until the page has checked the login; showNav() in common.js then hides
 // every tab above the login's level (1 = coach, 2 = management).
-type Key = "session" | "players" | "trials" | "plans" | "home" | "reports" | "attendance" | "signups" | "roster" | "staff";
+type Key = "session" | "players" | "trials" | "plans" | "home" | "reports" | "attendance" | "signups" | "roster" | "staff" | "requests";
 const { current } = Astro.props as { current: Key };
 const groups = [
   { name: "Coach", links: [
@@ -15,6 +15,7 @@ const groups = [
     ["attendance", "/admin/attendance/", "Attendance dashboard", 2],
     ["signups", "/admin/trials/", "Trial sign-ups", 2],
     ["roster", "/admin/players/", "Players and groups", 2],
+    ["requests", "/admin/name-requests/", "Name requests", 2],
     ["reports", "/admin/reports/", "Monthly reports", 2],
     ["staff", "/admin/staff/", "Staff logins", 2],
   ] },

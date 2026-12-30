@@ -16,6 +16,18 @@ import Staff from "~/layouts/Staff.astro";
   .dialog button { min-width: 140px; min-height: 56px; font-size: 18px; }
   .success { position: fixed; inset: 0; background: var(--good); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; text-align: center; padding: 20px; }
   .success .tick { font-size: 90px; line-height: 1; }
+  .missing { margin-top: 18px; text-align: center; }
+  .missing.big { padding: 18px; }
+  .missing button { min-height: 52px; font-size: 17px; }
+  .dialog.form { text-align: left; max-height: calc(100vh - 40px); overflow-y: auto; }
+  .dialog.form h2 { text-align: center; }
+  .dialog.form label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 0; }
+  .dialog.form label > * { margin-top: 4px; font-weight: 400; }
+  .dialog.form input, .dialog.form select, .dialog.form textarea { width: 100%; font-size: 18px; box-sizing: border-box; }
+  .dialog.form textarea { min-height: 64px; resize: vertical; }
+  .dialog.form .row { margin-top: 16px; }
+  .dialog.form button { min-width: 120px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 </style>
 <header class="top"><h1>Check in</h1><span class="who" id="when"></span></header>
 <main id="app"><div class="card muted">Loading…</div></main>
@@ -53,9 +65,73 @@ function render(filter) {
 function draw(filter) {
   const f = filter.trim().toLowerCase();
   const grid = $("#grid");
-  grid.replaceChildren(...players.filter(p => p.name.toLowerCase().includes(f)).map(p =>
+  const shown = players.filter(p => p.name.toLowerCase().includes(f));
+  grid.replaceChildren(...shown.map(p =>
     el("button", { class: "name" + (p.done ? " done" : ""), disabled: p.done,
       onclick: () => confirmPlayer(p) }, p.done ? "✓ " + p.name : p.name)));
+  // "Can't find my name?" sits under the names, and stands out when the search finds nobody.
+  let missing = $("#missing");
+  if (!missing) { missing = el("div", { id: "missing" }); app.append(missing); }
+  const none = f && !shown.length;
+  missing.className = "missing" + (none ? " card big" : "");
+  missing.replaceChildren(
+    none ? el("p", {}, `No name matches "${filter.trim()}". Try your first name only, or:`) : null,
+    el("button", { class: none ? "primary" : "", onclick: () => askToBeAdded(none ? filter.trim() : "") }, "Can't find your name?"));
+}
+
+// A player who isn't on the list sends their details. They wait in a list for management to add,
+// and are marked for this session when they're added (supabase/name_requests.sql).
+function askToBeAdded(typed) {
+  const shown = Date.now();
+  const name = el("input", { type: "text", maxlength: "80", autocomplete: "off", autocapitalize: "words", value: typed, placeholder: "First and last name" });
+  const year = el("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "4", autocomplete: "off", placeholder: "e.g. 2012" });
+  const squad = el("select", {}, el("option", { value: "" }, "Not sure"), ...SQUADS.map(s => el("option", { value: s }, s)));
+  const note = el("textarea", { maxlength: "200", placeholder: "Optional, e.g. first week, or came for a trial in November" });
+  const trap = el("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
+  const err = el("div");
+  const send = el("button", { class: "primary" }, "Send");
+  const fail = (text) => { err.replaceChildren(el("div", { class: "msg err" }, text)); send.disabled = false; };
+  const ov = el("div", { class: "overlay" }, el("div", { class: "dialog form" },
+    el("h2", {}, "Can't find your name?"),
+    el("p", { class: "muted" }, "Send us your details and the club will add you. Tell your coach you're here too."),
+    el("label", {}, "Your full name", name),
+    el("label", {}, "Birth year", year),
+    el("label", {}, "Your group", squad),
+    el("label", {}, "Anything else?", note),
+    el("div", { class: "hp", "aria-hidden": "true" }, trap),
+    err,
+    el("div", { class: "row" }, el("button", { onclick: () => ov.remove() }, "Cancel"), send)));
+  send.addEventListener("click", async () => {
+    if (name.value.trim().length < 2 || !/\p{L}/u.test(name.value)) { fail("Type your full name."); name.focus(); return; }
+    if (!/^\d{4}$/.test(year.value)) { fail("Type your birth year as 4 digits, like 2012."); year.focus(); return; }
+    send.disabled = true;
+    const body = { token, name: name.value, birth_year: year.value, squad: squad.value, note: note.value, website: trap.value, t: shown };
+    const r = await sendRequest(body);
+    if (!r.ok) { fail(r.message || "Could not send. Please tell your coach."); return; }
+    ov.remove();
+    const first = (r.name || name.value).trim().split(/\s+/)[0];
+    const box = el("div", { class: "success" }, el("div", { class: "tick" }, "✓"),
+      r.already ? `Thanks ${first}, we already have your details` : `Thanks ${first}, we've got your details`,
+      el("div", { style: "font-size:20px;font-weight:600;margin-top:14px" }, "Tell your coach you're here."));
+    document.body.append(box);
+    setTimeout(() => { box.remove(); $("#search") && ($("#search").value = ""); draw(""); }, 3500);
+  });
+  document.body.append(ov);
+  (typed ? year : name).focus();
+}
+
+// Sends through the website (which also emails management). If the website can't be reached,
+// saves straight to the database so the request isn't lost; only the email is skipped then.
+async function sendRequest(body) {
+  try {
+    const res = await fetch("/api/attendance/name-request/", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (res.status !== 404 && res.status < 500) return await res.json();
+  } catch { /* fall through */ }
+  const { data, error } = await sb.rpc("request_missing_name", { p_token: body.token, p_name: body.name,
+    p_birth_year: Number(body.birth_year), p_squad: body.squad || null, p_note: body.note || null });
+  if (error || !data) return { ok: false, message: "Could not send. Check your connection, or tell your coach." };
+  return data;
 }
 
 function confirmPlayer(p) {

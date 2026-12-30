@@ -1,0 +1,147 @@
+---
+import Staff from "~/layouts/Staff.astro";
+import StaffNav from "~/components/StaffNav.astro";
+---
+<Staff title="Name requests">
+<style is:inline>
+  .req { display: grid; gap: 10px; }
+  .req h2 { font-size: 19px; margin: 0; }
+  .req .meta { font-size: 14px; color: var(--ink2); }
+  .req .note { font-style: italic; }
+  .req .matches { font-size: 14px; }
+  .req .matches ul { margin: 4px 0 0; padding-left: 18px; }
+  .req .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .form label.check { flex-direction: row; align-items: center; gap: 8px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .small { font-size: 13px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--ink2); margin-left: 6px; }
+</style>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Name requests</h1></a><span class="who" id="who"></span></header>
+<main>
+<StaffNav current="requests" />
+<div id="app"><div class="card muted">Loading…</div></div>
+</main>
+<script is:inline>
+// Players who couldn't find their name at check-in (supabase/name_requests.sql). Level 2 only:
+// every function here refuses coaches. Adding or linking can also mark the player for that session.
+// SQUADS, OLD_U12 and squadLabel come from /attendance/common.js.
+const PLAYER_GROUPS = [...SQUADS.slice(0, 2), OLD_U12, ...SQUADS.slice(2)];
+const STATUS = { pending: "Waiting", added: "Added", linked: "Linked to a player", dismissed: "Dismissed" };
+const fmtDay = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "–";
+const fmtWhen = (iso) => new Date(iso).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
+let rows = [];
+
+startStaffPage("manager", () => {
+  $("#app").replaceChildren(
+    el("div", { class: "card" }, el("div", { class: "filters" },
+      el("label", {}, "Show", el("select", { id: "f", onchange: load },
+        el("option", { value: "pending" }, "Waiting to be added"), el("option", { value: "handled" }, "Already handled"), el("option", { value: "all" }, "Everything"))),
+      el("p", { class: "muted", style: "margin:0;flex:1;min-width:220px" },
+        "Players send these from the check-in page when their name isn't on the list. Handled requests are deleted after 90 days."))),
+    el("div", { id: "list" }));
+  load();
+});
+
+async function load() {
+  const list = $("#list");
+  list.replaceChildren(el("div", { class: "card muted" }, "Loading…"));
+  const { data, error } = await sb.rpc("admin_name_requests", { p_show: $("#f").value });
+  if (error) {
+    list.replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message,
+      el("p", { class: "small" }, "If this says the function doesn't exist, run supabase/name_requests.sql in Supabase first.")));
+    return;
+  }
+  rows = data || [];
+  if (!rows.length) {
+    list.replaceChildren(el("div", { class: "card muted" }, $("#f").value === "pending" ? "No one is waiting to be added." : "Nothing to show."));
+    return;
+  }
+  list.replaceChildren(...rows.map(card));
+}
+
+function card(r) {
+  const box = el("div", { class: "card req" });
+  const head = [
+    el("h2", {}, r.name, r.status !== "pending" ? el("span", { class: "tag" }, STATUS[r.status] || r.status) : null),
+    el("div", { class: "meta" }, `Born ${r.birth_year} · ${r.squad || "Group: not sure"} · session ${fmtDay(r.session_date)} · sent ${fmtWhen(r.created_at)}`),
+    r.note ? el("div", { class: "note" }, `"${r.note}"`) : null,
+  ];
+  if (r.status !== "pending") {
+    box.replaceChildren(...head, el("div", { class: "meta" },
+      (r.player_name ? `Player: ${r.player_name}. ` : "") + `${r.handled_by ? "By " + r.handled_by.split("@")[0] + ", " : ""}${r.handled_at ? fmtWhen(r.handled_at) : ""}`));
+    return box;
+  }
+  const matches = r.matches || [];
+  const actions = el("div", { class: "actions" },
+    el("button", { class: "primary", onclick: () => addForm(r, box) }, "Add as new player"),
+    matches.length ? el("button", { onclick: () => linkForm(r, box) }, "Already on the list") : null,
+    el("button", { onclick: () => dismiss(r, box) }, "Dismiss"));
+  box.replaceChildren(...head,
+    matches.length ? el("div", { class: "matches" }, "Similar names already on the list:",
+      el("ul", {}, ...matches.map(m => el("li", {}, `${m.name} (${m.squad ? squadLabel(m.squad) : "no group"}${m.birth_year ? ", born " + m.birth_year : ""})${m.active ? "" : " – archived"}`)))) : null,
+    actions, el("div", { class: "out" }));
+  return box;
+}
+
+function markBox(r) {
+  const box = el("input", { type: "checkbox", checked: !!r.session_open, disabled: !r.session_open });
+  return el("label", { class: "check" }, box, r.session_open ? `Mark present for ${fmtDay(r.session_date)}` : "No open session to mark");
+}
+
+function done(box, text) {
+  box.replaceChildren(el("div", { class: "msg" }, text));
+  setTimeout(load, 1500);
+}
+
+function addForm(r, box) {
+  const name = el("input", { value: r.name, maxlength: 80 });
+  const squad = el("select", {}, el("option", { value: "" }, "No group"), ...PLAYER_GROUPS.map(s => el("option", { value: s, selected: r.squad === s }, squadLabel(s))));
+  const year = el("input", { type: "number", min: 1990, max: 2035, value: r.birth_year });
+  const mark = markBox(r);
+  const msg = el("div");
+  const save = el("button", { class: "primary" }, "Add player");
+  save.addEventListener("click", async () => {
+    const y = Number(year.value);
+    if (!name.value.trim()) { msg.replaceChildren(el("div", { class: "msg err" }, "Enter the player's name.")); return; }
+    if (!(y >= 1990 && y <= 2035)) { msg.replaceChildren(el("div", { class: "msg err" }, "Birth year must be between 1990 and 2035.")); return; }
+    save.disabled = true;
+    const { data, error } = await sb.rpc("admin_add_from_request", { p_id: r.id, p_name: name.value, p_squad: squad.value, p_birth_year: y, p_mark_present: mark.firstChild.checked });
+    save.disabled = false;
+    if (error) { msg.replaceChildren(el("div", { class: "msg err" }, error.message)); return; }
+    done(box, `${name.value.trim()} added${data?.marked ? " and marked for " + fmtDay(r.session_date) : ""}.`);
+  });
+  box.querySelector(".out").replaceChildren(el("div", { class: "form" },
+    el("label", {}, "Name on the list", name), el("label", {}, "Group", squad), el("label", {}, "Birth year (check-in code)", year), mark,
+    el("div", { class: "row" }, save, el("button", { onclick: () => box.querySelector(".out").replaceChildren() }, "Cancel"))), msg);
+  name.focus();
+}
+
+function linkForm(r, box) {
+  const pick = el("select", {}, ...(r.matches || []).map(m => el("option", { value: m.id }, `${m.name}${m.active ? "" : " (archived, will be made active)"}`)));
+  const mark = markBox(r);
+  const msg = el("div");
+  const save = el("button", { class: "primary" }, "Link");
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    const { data, error } = await sb.rpc("admin_link_request", { p_id: r.id, p_player_id: pick.value, p_mark_present: mark.firstChild.checked });
+    save.disabled = false;
+    if (error) { msg.replaceChildren(el("div", { class: "msg err" }, error.message)); return; }
+    const who = pick.selectedOptions[0].textContent.replace(/ \(archived.*$/, "");
+    done(box, `Linked to ${who}${data?.reactivated ? ", made active again" : ""}${data?.marked ? ", marked for " + fmtDay(r.session_date) : ""}.`);
+  });
+  box.querySelector(".out").replaceChildren(el("div", { class: "form" },
+    el("label", {}, "This is", pick), mark,
+    el("div", { class: "row" }, save, el("button", { onclick: () => box.querySelector(".out").replaceChildren() }, "Cancel"))),
+    el("p", { class: "muted small" }, "Their birth year on the list stays as it is. Change it on Players and groups if it's wrong."), msg);
+}
+
+async function dismiss(r, box) {
+  const { error } = await sb.rpc("admin_dismiss_request", { p_id: r.id });
+  if (error) { box.querySelector(".out").replaceChildren(el("div", { class: "msg err" }, error.message)); return; }
+  done(box, `${r.name}'s request dismissed.`);
+}
+</script>
+</Staff>
