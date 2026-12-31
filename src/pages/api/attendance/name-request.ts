@@ -3,8 +3,10 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLIC } from "~/lib/supabasePublic";
 import { notifyNameRequest } from "~/lib/notify";
 
-// "Can't find my name?" on the player check-in page (/attendance/check-in/).
-// Saves the request with the public key through request_missing_name() (supabase/name_requests.sql),
+// Requests from the player check-in page (/attendance/check-in/): "Can't find my name?" (kind "missing")
+// and "My birth year is wrong" (kind "birth_year", with player_id).
+// Saves the request with the public key through request_missing_name() or request_birth_year_fix()
+// (supabase/name_requests.sql),
 // which only works with the session's live QR token while check-in is open, then emails management.
 // The request is saved even if the email can't be sent.
 export const prerender = false;
@@ -39,10 +41,16 @@ export const POST: APIRoute = async ({ request }) => {
   };
   if (!args.p_token) return json(400, { ok: false, message: "Please scan the QR code your coach is showing." });
 
+  const fix = b.kind === "birth_year";
+  const playerId = clean(b.player_id, 40);
+  if (fix && !/^[0-9a-f-]{36}$/i.test(playerId)) return json(400, { ok: false, message: "Please tell your coach." });
+
   const supabase = createClient(env("SUPABASE_URL") || SUPABASE_PUBLIC.url, SUPABASE_PUBLIC.anonKey, { auth: { persistSession: false } });
-  const { data, error } = await supabase.rpc("request_missing_name", args);
+  const { data, error } = fix
+    ? await supabase.rpc("request_birth_year_fix", { p_token: args.p_token, p_player_id: playerId, p_birth_year: args.p_birth_year, p_note: args.p_note })
+    : await supabase.rpc("request_missing_name", args);
   if (error || !data) {
-    console.error("request_missing_name failed:", error?.message);
+    console.error(fix ? "request_birth_year_fix failed:" : "request_missing_name failed:", error?.message);
     return json(500, { ok: false, message: "Could not send. Please tell your coach." });
   }
   const r = data as Result;
@@ -50,7 +58,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   let emailed = "skipped";
   try {
-    emailed = await notifyNameRequest(env, { name: r.name!, birth_year: args.p_birth_year!, squad: r.squad ?? null, note: args.p_note, session_date: r.session_date ?? null }, r.id);
+    emailed = await notifyNameRequest(env, { kind: fix ? "birth_year" : "missing", name: r.name!, birth_year: args.p_birth_year!, squad: r.squad ?? null, note: args.p_note, session_date: r.session_date ?? null }, r.id);
   } catch (e) {
     emailed = "failed";
     console.error("name request email failed:", e instanceof Error ? e.message : e);

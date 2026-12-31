@@ -51,7 +51,14 @@ async function startStaffPage(need, onReady) {
   const level = await myLevel();
   const who = $("#who");
   if (who) who.replaceChildren(`${session.user.email.split("@")[0]} (${LEVEL_NAME[level] || "no access"}) · `,
+    el("a", { href: "#", onclick: (e) => { e.preventDefault(); showPasswordForm(app, session.user, false); } }, "change password"), " · ",
     el("a", { href: "#", onclick: (e) => { e.preventDefault(); signOut(); } }, "sign out"));
+  // A login made or reset by management starts with a temporary password: choose a new one first.
+  if (level && session.user.user_metadata && session.user.user_metadata.must_change_password) {
+    showNav(level);
+    showPasswordForm(app, session.user, true);
+    return;
+  }
   if (level < needLevel) {
     app.replaceChildren(el("div", { class: "card" },
       el("p", {}, level ? "This page is for management only." : `${session.user.email.split("@")[0]} is not allowed on the staff pages.`),
@@ -104,6 +111,40 @@ function showLogin(app) {
   app.replaceChildren(el("div", { class: "card" },
     el("h2", {}, "Staff login"), el("p", { class: "muted" }, "Enter your club username and password."),
     el("div", { class: "row" }, email, pass, btn), msg));
+}
+
+// Change your own password. forced = the first sign-in with a temporary password from management,
+// when the password was just typed. Otherwise the current password is checked first.
+function showPasswordForm(app, user, forced) {
+  const cur = el("input", { type: "password", autocomplete: "current-password", placeholder: "Current password" });
+  const pw1 = el("input", { type: "password", autocomplete: "new-password", placeholder: "At least 10 characters" });
+  const pw2 = el("input", { type: "password", autocomplete: "new-password", placeholder: "Type it again" });
+  const msg = el("div");
+  const btn = el("button", { class: "primary" }, "Save new password");
+  const fail = (t) => { msg.replaceChildren(el("div", { class: "msg err" }, t)); btn.disabled = false; };
+  btn.addEventListener("click", async () => {
+    if (!forced && !cur.value) return fail("Type your current password.");
+    if (pw1.value.length < 10) return fail("Use at least 10 characters.");
+    if (pw1.value.length > 72) return fail("Use at most 72 characters.");
+    if (pw1.value !== pw2.value) return fail("The two new passwords don't match.");
+    if (!forced && pw1.value === cur.value) return fail("Choose a password different from your current one.");
+    btn.disabled = true;
+    if (!forced) {
+      const { error } = await sb.auth.signInWithPassword({ email: user.email, password: cur.value });
+      if (error) return fail("Your current password isn't right.");
+    }
+    const { error } = await sb.auth.updateUser({ password: pw1.value, data: { must_change_password: false } });
+    if (error) return fail("Could not change it: " + error.message);
+    app.replaceChildren(el("div", { class: "card" }, el("div", { class: "msg ok" }, "Your password is changed. Use it next time you sign in."),
+      el("button", { class: "primary", onclick: () => location.reload() }, "Continue")));
+  });
+  const field = (label, input) => el("label", { class: "pwf" }, label, input);
+  app.replaceChildren(el("div", { class: "card pwcard" },
+    el("h2", {}, forced ? "Choose your own password" : "Change your password"),
+    el("p", { class: "muted" }, forced ? "You signed in with a temporary password. Choose your own before you carry on. Don't share it with anyone." : "Your username stays the same."),
+    forced ? null : field("Current password", cur), field("New password", pw1), field("New password again", pw2),
+    el("div", { class: "row" }, btn, forced ? el("button", { onclick: signOut }, "Sign out") : el("button", { onclick: () => location.reload() }, "Cancel")), msg));
+  (forced ? pw1 : cur).focus();
 }
 
 async function signOut() { await sb.auth.signOut(); location.reload(); }

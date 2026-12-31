@@ -33,6 +33,15 @@ const CONFIG = { SUPABASE_URL: SUPABASE_PUBLIC.url, SUPABASE_ANON_KEY: SUPABASE_
       /* display:flex above would otherwise override the hidden attribute and show the tabs before sign-in */
       nav.staff[hidden], nav.staff .grp[hidden], nav.staff a[hidden] { display: none; }
       nav.staff .grp-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); min-width: 92px; }
+      /* Phones: each group of tabs is one row that scrolls sideways, instead of stacking into a tall block. */
+      @media (max-width: 640px) {
+        header.top { flex-wrap: wrap; }
+        nav.staff { min-width: 0; max-width: 100%; }
+        nav.staff .grp { flex-wrap: nowrap; overflow-x: auto; min-width: 0; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        nav.staff .grp::-webkit-scrollbar { display: none; }
+        nav.staff a { flex: 0 0 auto; white-space: nowrap; }
+        nav.staff .grp-name { min-width: 0; flex: 0 0 auto; }
+      }
     </style>
     <script is:inline src="/attendance/vendor/supabase.js"></script>
     {libs.includes("qr") && <script is:inline src="/attendance/vendor/qrcode.js"></script>}

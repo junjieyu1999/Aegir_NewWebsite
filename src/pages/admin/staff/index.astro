@@ -4,11 +4,24 @@ import StaffNav from "~/components/StaffNav.astro";
 ---
 <Staff title="Staff logins">
 <style is:inline>
-  table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 13px; color: var(--ink2); padding: 8px 6px; }
-  td { padding: 8px 6px; border-top: 1px solid var(--line); }
   .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
-  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .form label, .person label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+  .form input, .form select, .person input, .person select { width: 100%; }
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .person { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+  .person .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .person .uname { font-weight: 700; font-size: 17px; }
+  .person .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .person .fields { grid-template-columns: 1fr; } }
+  .person .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .group { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .group h3 { margin: 0 0 6px; font-size: 16px; }
+  .group ul { margin: 0; padding-left: 18px; }
+  .group li { margin: 2px 0; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--line); color: var(--ink2); margin-left: 4px; }
+  .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 10px; }
+  .head-row h2 { margin: 0; }
 </style>
 <header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Staff logins</h1></a><span class="who" id="who"></span></header>
 <main>
@@ -17,11 +30,13 @@ import StaffNav from "~/components/StaffNav.astro";
 </main>
 <script is:inline>
 // Level 2 only. Levels: 1 = coach, 2 = management.
-// New logins are made by /api/admin/staff, which checks the caller is level 2 on the server.
-// Level changes and removals go through admin_set_staff() and admin_remove_staff().
+// New logins and password resets go through /api/admin/staff, which checks the caller is level 2 on the server.
+// Names, usual groups, level changes and removals go through admin_set_staff_profile(), admin_set_staff()
+// and admin_remove_staff(). A usual group only pre-fills a coach's forms: they can still pick any group.
 const LEVELS = [[1, "1 · Coach"], [2, "2 · Management"]];
 const DOMAIN = "@aegir-staff.com";
 const uname = (email) => email.endsWith(DOMAIN) ? email.slice(0, -DOMAIN.length) : email;
+const GROUPS = [...SQUADS];
 let me = "";
 
 startStaffPage("manager", async (level, email) => { me = email.toLowerCase(); await load(); });
@@ -29,34 +44,95 @@ startStaffPage("manager", async (level, email) => { me = email.toLowerCase(); aw
 async function load() {
   const { data, error } = await sb.rpc("admin_staff");
   if (error) { $("#app").replaceChildren(el("div", { class: "card msg err" }, "Could not load: " + error.message)); return; }
-  $("#app").replaceChildren(addForm(),
-    el("div", { class: "card" }, el("h2", {}, "Who can sign in"), el("table", {},
-      el("thead", {}, el("tr", {}, ...["Username", "Level", ""].map(t => el("th", {}, t)))),
-      el("tbody", {}, ...(data || []).map(row)))),
-    el("p", { class: "muted" }, "Coaches (level 1) see today's session, players and this week's trials. Management (level 2) also sees the dashboard, trial sign-ups with parent contacts, players and this page."));
+  const month = el("input", { type: "month", value: sgToday().slice(0, 7) });
+  const groupsBox = el("div", { class: "groups" }, el("div", { class: "muted" }, "Loading…"));
+  month.addEventListener("change", () => drawGroups(groupsBox, month.value));
+  $("#app").replaceChildren(
+    el("div", { class: "card" }, el("div", { class: "head-row" }, el("h2", {}, "Groups and their coaches"),
+        el("label", { style: "display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)" }, "Month", month)),
+      el("p", { class: "muted" }, "Each group's usual coaches, and who sent check-ins for it that month. A coach covering another group shows there too."),
+      groupsBox),
+    addForm(),
+    el("div", { class: "card" }, el("h2", {}, "Who can sign in"),
+      el("div", { class: "people" }, ...(data || []).map(person))),
+    el("p", { class: "muted" }, "Coaches (level 1) see today's session, players, this week's trials and check-ins. Management (level 2) also sees the dashboard, trial sign-ups with parent contacts, players, check-in requests and this page."));
+  drawGroups(groupsBox, month.value);
 }
 
-function row(s) {
+async function drawGroups(box, month) {
+  const { data, error } = await sb.rpc("admin_group_coaches", { p_month: (month || sgToday().slice(0, 7)) + "-01" });
+  if (error) { box.replaceChildren(el("div", { class: "msg err" }, "Could not load: " + error.message + (error.message.includes("does not exist") ? " Run supabase/plans.sql again in Supabase." : ""))); return; }
+  const by = data || {};
+  const names = [...GROUPS, ...Object.keys(by).filter((g) => !GROUPS.includes(g))];
+  box.replaceChildren(...names.map((g) => {
+    const list = by[g] || [];
+    return el("div", { class: "group" }, el("h3", {}, squadLabel(g)),
+      list.length ? el("ul", {}, ...list.map((c) => el("li", {}, c.name,
+          c.usual ? el("span", { class: "tag" }, "usual") : el("span", { class: "tag" }, "covered"),
+          el("span", { class: "muted" }, ` · ${c.checkins} check-in${c.checkins === 1 ? "" : "s"}`))))
+        : el("p", { class: "muted", style: "margin:0" }, "No coach yet. Set a usual group below."));
+  }));
+}
+
+function person(s) {
   const self = s.email.toLowerCase() === me;
-  const sel = el("select", { disabled: self, onchange: async (e) => {
-    e.target.disabled = true;
-    const { error } = await sb.rpc("admin_set_staff", { p_email: s.email, p_level: Number(e.target.value) });
-    e.target.disabled = false;
-    if (error) { alert("Could not save: " + error.message); e.target.value = s.level; return; }
-    s.level = Number(e.target.value);
-  } }, ...LEVELS.map(([v, t]) => el("option", { value: v, selected: s.level === v }, t)));
-  const rm = self ? el("span", { class: "muted" }, "This is you") : el("button", { onclick: async () => {
+  const name = el("input", { value: s.display_name || "", maxlength: 40, placeholder: "e.g. Coach Tan" });
+  const group = el("select", {}, el("option", { value: "" }, "None"),
+    ...GROUPS.map((g) => el("option", { value: g, selected: s.default_squad === g }, g)));
+  const level = el("select", { disabled: self }, ...LEVELS.map(([v, t]) => el("option", { value: v, selected: s.level === v }, t)));
+  const msg = el("div");
+  const say = (text, ok) => msg.replaceChildren(el("div", { class: "msg " + (ok ? "ok" : "err") }, text));
+  const save = el("button", { class: "primary" }, "Save");
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    const { error } = await sb.rpc("admin_set_staff_profile", { p_email: s.email, p_name: name.value, p_squad: group.value });
+    let error2 = null;
+    if (!error && !self && Number(level.value) !== s.level) {
+      ({ error: error2 } = await sb.rpc("admin_set_staff", { p_email: s.email, p_level: Number(level.value) }));
+      if (!error2) s.level = Number(level.value);
+    }
+    save.disabled = false;
+    if (error || error2) return say("Could not save: " + (error || error2).message);
+    say("Saved.", true);
+    const box = $("#app .groups"); if (box) drawGroups(box, $("#app input[type=month]").value);
+  });
+  const resetBox = el("div");
+  const resetBtn = el("button", { onclick: () => resetForm(s, resetBox) }, "Reset password");
+  const rm = self ? null : el("button", { onclick: async () => {
     if (!confirm(`Remove ${uname(s.email)}'s access? They will no longer see any staff pages.`)) return;
     const { error } = await sb.rpc("admin_remove_staff", { p_email: s.email });
-    if (error) { alert("Could not remove: " + error.message); return; }
+    if (error) return say("Could not remove: " + error.message);
     load();
   } }, "Remove access");
-  return el("tr", {}, el("td", {}, uname(s.email)), el("td", {}, sel), el("td", {}, rm));
+  return el("div", { class: "person" },
+    el("div", { class: "top" }, el("span", { class: "uname" }, uname(s.email)), self ? el("span", { class: "muted" }, "This is you") : null),
+    el("div", { class: "fields" }, el("label", {}, "Name on check-ins", name), el("label", {}, "Usual group", group)),
+    el("label", {}, "Level", level),
+    el("div", { class: "actions" }, save, self ? null : resetBtn, rm), resetBox, msg);
+}
+
+// Management sets a temporary password; the person chooses their own at their next sign-in.
+function resetForm(s, box) {
+  const pass = el("input", { type: "text", autocomplete: "off", placeholder: "At least 10 characters" });
+  const msg = el("div");
+  const go = el("button", { class: "primary" }, "Set temporary password");
+  go.addEventListener("click", async () => {
+    if (pass.value.length < 10) { msg.replaceChildren(el("div", { class: "msg err" }, "Use at least 10 characters.")); return; }
+    go.disabled = true;
+    const r = await staffPost("/api/admin/staff/", { action: "reset", username: uname(s.email), password: pass.value });
+    go.disabled = false;
+    if (!r.ok) { msg.replaceChildren(el("div", { class: "msg err" }, (r.data && r.data.error) || "Could not reset the password.")); return; }
+    pass.value = "";
+    box.replaceChildren(el("div", { class: "msg ok" }, `Done. ${uname(s.email)} signs in with that temporary password and is then asked to choose their own. Pass it on in person or by private message.`));
+  });
+  box.replaceChildren(el("label", {}, "Temporary password", pass),
+    el("div", { class: "actions", style: "margin-top:8px" }, go, el("button", { onclick: () => box.replaceChildren() }, "Cancel")), msg);
+  pass.focus();
 }
 
 function addForm() {
   const user = el("input", { placeholder: "e.g. coach.tan", autocapitalize: "none", autocomplete: "off" });
-  const pass = el("input", { type: "password", autocomplete: "new-password", placeholder: "At least 10 characters" });
+  const pass = el("input", { type: "text", autocomplete: "off", placeholder: "At least 10 characters" });
   const level = el("select", {}, ...LEVELS.map(([v, t]) => el("option", { value: v }, t)));
   const msg = el("div");
   const btn = el("button", { class: "primary", onclick: async () => {
@@ -64,25 +140,18 @@ function addForm() {
     if (!/^[a-z0-9._-]{2,40}$/.test(u)) { msg.replaceChildren(el("div", { class: "msg err" }, "Usernames use 2 to 40 letters, numbers, dots, dashes or underscores.")); return; }
     if (pass.value.length < 10) { msg.replaceChildren(el("div", { class: "msg err" }, "Use a password of at least 10 characters.")); return; }
     btn.disabled = true;
-    const { data: { session } } = await sb.auth.getSession();
-    let res, body = {};
-    try {
-      res = await fetch("/api/admin/staff/", { method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ username: u, password: pass.value, level: Number(level.value) }) });
-      body = await res.json().catch(() => ({}));
-    } catch { body = { error: "Could not reach the server." }; }
+    const r = await staffPost("/api/admin/staff/", { username: u, password: pass.value, level: Number(level.value) });
     btn.disabled = false;
-    if (!res || !res.ok) { msg.replaceChildren(el("div", { class: "msg err" }, body.error || "Could not add the login.")); return; }
+    if (!r.ok) { msg.replaceChildren(el("div", { class: "msg err" }, (r.data && r.data.error) || "Could not add the login.")); return; }
     pass.value = "";
-    msg.replaceChildren(el("div", { class: "msg ok" }, body.existed
+    msg.replaceChildren(el("div", { class: "msg ok" }, r.data.existed
       ? `${u} already had a login, so it now has level ${level.value}. Its password is unchanged.`
-      : `${u} can now sign in with that password. Pass it on in person or by private message.`));
+      : `${u} can now sign in with that temporary password, and will be asked to choose their own. Pass it on in person or by private message.`));
     setTimeout(load, 2500);
   } }, "Add login");
   return el("div", { class: "card" }, el("h2", {}, "Add a login"),
-    el("div", { class: "form" }, el("label", {}, "Username", user), el("label", {}, "Password", pass), el("label", {}, "Level", level), el("div", {}, btn)),
-    el("p", { class: "muted" }, "They sign in with the username and password. Each person should have their own login."), msg);
+    el("div", { class: "form" }, el("label", {}, "Username", user), el("label", {}, "Temporary password", pass), el("label", {}, "Level", level), el("div", {}, btn)),
+    el("p", { class: "muted" }, "They sign in with the username and the temporary password, then choose their own password. Each person should have their own login. Set their name and usual group below once it's added."), msg);
 }
 </script>
 </Staff>

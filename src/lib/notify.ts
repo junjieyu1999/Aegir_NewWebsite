@@ -307,6 +307,7 @@ export async function afterSignup(env: Env, lead: Lead, trial: TrialDate | null,
 // Check-in: a player couldn't find their name and sent their details
 // ---------------------------------------------------------------------------
 export type NameRequest = {
+  kind?: "missing" | "birth_year";
   name: string;
   birth_year: number;
   squad: string | null;
@@ -322,25 +323,28 @@ export async function notifyNameRequest(env: Env, req: NameRequest, id: string) 
   const to = (env("ATTENDANCE_NOTIFY_EMAIL") || env("CLUB_NOTIFY_EMAIL") || SITE.email).split(",").map((s) => s.trim()).filter(Boolean);
   const day = dayText(req.session_date);
   const link = `${SITE.url}/admin/name-requests/`;
+  const fix = req.kind === "birth_year";
+  const heading = fix ? "A player says their birth year on the list is wrong" : "A player couldn't find their name at check-in";
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">
-<p><strong>A player couldn't find their name at check-in</strong></p>
+<p><strong>${heading}</strong></p>
 <table style="border-collapse:collapse">
 ${row("Name", esc(req.name))}
-${row("Birth year", esc(req.birth_year))}
+${row(fix ? "Birth year they gave" : "Birth year", esc(req.birth_year))}
 ${row("Group", esc(req.squad ?? "Not sure"))}
 ${req.note ? row("Note", esc(req.note)) : ""}
 ${row("Session", esc(day))}
 </table>
-<p><a href="${link}">Add them from the name requests list</a></p>
+<p><a href="${link}">${fix ? "Check it on the check-in requests list" : "Add them from the check-in requests list"}</a></p>
 </div>`;
   const text = [
-    "A player couldn't find their name at check-in",
+    heading,
     `Name: ${req.name}`,
-    `Birth year: ${req.birth_year}`,
+    `${fix ? "Birth year they gave" : "Birth year"}: ${req.birth_year}`,
     `Group: ${req.squad ?? "Not sure"}`,
     ...(req.note ? [`Note: ${req.note}`] : []),
     `Session: ${day}`,
-    `Name requests: ${link}`,
+    `Check-in requests: ${link}`,
   ].join("\n");
-  return sendMail(env, { to, subject: `Check-in: ${req.name} isn't on the list (${day})`, html, text }, `name-request-${id}`);
+  const subject = fix ? `Check-in: ${req.name}'s birth year needs checking (${day})` : `Check-in: ${req.name} isn't on the list (${day})`;
+  return sendMail(env, { to, subject, html, text }, `name-request-${id}`);
 }

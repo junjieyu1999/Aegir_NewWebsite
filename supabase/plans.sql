@@ -189,7 +189,8 @@ returns jsonb language plpgsql stable security definer set search_path = public 
 begin
   perform public.require_level(1);
   return coalesce((select jsonb_agg((to_jsonb(s) - 'raw')
-                                    || jsonb_build_object('mine', s.coach_email = public.my_email())
+                                    || jsonb_build_object('mine', s.coach_email = public.my_email(),
+                                                          'coach_name', public.staff_name(s.coach_email))
                                     order by s.session_date desc, s.squad)
                    from public.session_plans s
                    where s.session_date between p_from and p_to), '[]'::jsonb);
@@ -259,7 +260,8 @@ returns jsonb language plpgsql stable security definer set search_path = public 
 begin
   perform public.require_level(1);
   return coalesce((select jsonb_agg((to_jsonb(c) - 'raw')
-                                    || jsonb_build_object('mine', c.coach_email = public.my_email())
+                                    || jsonb_build_object('mine', c.coach_email = public.my_email(),
+                                                          'coach_name', public.staff_name(c.coach_email))
                                     order by c.session_date desc, c.squad)
                    from public.session_checkins c
                    where c.session_date between p_from and p_to), '[]'::jsonb);
@@ -304,6 +306,44 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 4. Management functions (level 2)
 -- ---------------------------------------------------------------------------
+
+-- The coaches of one group in one month: everyone whose usual group it is, and everyone who
+-- sent a check-in for it, with how many. A coach covering another group shows under both.
+create or replace function public.group_coaches(p_month date, p_squad text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', public.staff_name(x.email), 'checkins', x.n,
+                                               'usual', x.usual)
+                            order by x.usual desc, x.n desc, public.staff_name(x.email)), '[]'::jsonb)
+  from (
+    select e.email, coalesce(c.n, 0) as n, coalesce(st.default_squad = p_squad, false) as usual
+    from (select lower(email) as email from public.staff where default_squad = p_squad
+          union
+          select lower(coach_email) from public.session_checkins
+           where squad = p_squad and session_date >= date_trunc('month', p_month)::date
+             and session_date < (date_trunc('month', p_month) + interval '1 month')::date) e
+    left join public.staff st on lower(st.email) = e.email
+    left join (select lower(coach_email) as email, count(*) as n from public.session_checkins
+                where squad = p_squad and session_date >= date_trunc('month', p_month)::date
+                  and session_date < (date_trunc('month', p_month) + interval '1 month')::date
+                group by 1) c on c.email = e.email
+  ) x;
+$$;
+
+-- Every group's coaches for one month (management's Staff page).
+create or replace function public.admin_group_coaches(p_month date)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.require_level(2);
+  return coalesce((
+    select jsonb_object_agg(g.squad, public.group_coaches(p_month, g.squad))
+    from (select default_squad as squad from public.staff where default_squad is not null
+          union
+          select squad from public.session_checkins
+           where session_date >= date_trunc('month', p_month)::date
+             and session_date < (date_trunc('month', p_month) + interval '1 month')::date) g
+  ), '{}'::jsonb);
+end;
+$$;
 
 -- Everything the monthly report is written from, for one month and group.
 -- Attendance is counts only: no player names leave the database here.
@@ -354,7 +394,10 @@ begin
         from public.sessions se
         where not se.cancelled and se.session_date >= v_month
           and se.session_date < (v_month + interval '1 month')::date), '[]'::jsonb)),
-    'report', (select to_jsonb(r) - 'stats' from public.monthly_reports r where r.month = v_month and r.squad = p_squad)
+    'report', (select to_jsonb(r) - 'stats' from public.monthly_reports r where r.month = v_month and r.squad = p_squad),
+    -- Who coached this group this month. Shown on the reports page only; the server leaves it out
+    -- of what goes to the AI model.
+    'coaches', public.group_coaches(v_month, p_squad)
   );
 end;
 $$;
@@ -407,6 +450,7 @@ begin
     'coach_checkins(date,date)',
     'coach_my_summaries()',
     'admin_report_data(date,text)',
+    'admin_group_coaches(date)',
     'admin_save_report(date,text,text,text,text,jsonb,text,text)',
     'admin_player_names()'
   ] loop
@@ -414,5 +458,8 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- Only called from inside the functions above.
+revoke all on function public.group_coaches(date, text) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';

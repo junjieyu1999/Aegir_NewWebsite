@@ -4,25 +4,56 @@ import StaffNav from "~/components/StaffNav.astro";
 ---
 <Staff title="Check-ins and goals">
 <style is:inline>
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  /* Phone first: one column, full-width fields, big tap targets. Wider screens get two columns. */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+          position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; margin: -8px 0 8px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: 0 0 auto; min-height: 44px; border-radius: 999px; padding: 8px 16px; white-space: nowrap; }
   .tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-  .block { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
-  .block .head { display: flex; align-items: center; gap: 8px; }
-  .block .head input { width: 70px; }
+  .card h2 { font-size: 19px; margin: 0 0 6px; }
+  .intro { margin: 0 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+  @media (min-width: 640px) { .grid2 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } }
+  #app label.f { margin: 14px 0 6px; }
+  #app input:not([type=checkbox]), #app select, #app textarea { width: 100%; min-height: 46px; font-size: 16px; }
+  #app textarea { min-height: 110px; line-height: 1.45; }
+  .info { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
+  .who-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--ink2); margin-bottom: 4px; }
+  .pill { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--line); color: var(--ink); }
+  .pill.acc { background: var(--accent); color: var(--accent-ink); }
+  .block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .block .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .block .head strong { flex: 1; }
+  #app .block .head input { width: 76px; min-height: 40px; }
   .total { font-weight: 600; }
   .flags { margin: 10px 0; padding-left: 20px; }
-  .yours { font-size: 13px; color: var(--ink2); margin: 2px 0 0; white-space: pre-wrap; }
-  .plan h3 { margin: 0 0 4px; font-size: 16px; }
-  .plan .b { white-space: pre-wrap; margin: 2px 0; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  .rating { display: flex; gap: 6px; }
-  .rating button { min-width: 44px; }
+  .yours { font-size: 13px; color: var(--ink2); margin: 4px 0 0; white-space: pre-wrap; }
+  .plan h3 { margin: 0; font-size: 16px; }
+  .plan .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; font-size: 14px; color: var(--ink2); }
+  .plan .b { white-space: pre-wrap; margin: 6px 0; }
+  .actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 16px; }
+  .actions button { min-height: 48px; }
+  @media (min-width: 640px) { .actions { display: flex; flex-wrap: wrap; } .actions button { min-height: 0; } }
+  .plan .actions { margin-top: 10px; }
+  .rating { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .rating button { min-height: 52px; font-size: 18px; font-weight: 600; }
   .rating button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .rating-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink2); margin-top: 4px; }
   .stars { font-weight: 600; }
   .summary { white-space: pre-wrap; }
   .voice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .voice button { min-height: 44px; }
   .voice button.rec { background: var(--bad); color: var(--bad-bg); border-color: var(--bad); }
+  .tip { font-size: 14px; }
+  .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters button { flex: 0 0 auto; border-radius: 999px; padding: 6px 14px; min-height: 38px; white-space: nowrap; font-size: 14px; }
+  .filters button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .weeks { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 640px) { .weeks { grid-template-columns: 1fr 1fr; } }
+  .weeks span { display: block; font-size: 13px; margin-bottom: 4px; }
+  .measures { display: grid; gap: 8px; }
+  @media (max-width: 639px) { main { padding: 10px; } .card { padding: 14px; border-radius: 12px; } }
 </style>
 <header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Check-ins and goals</h1></a><span class="who" id="who"></span></header>
 <main>
@@ -44,17 +75,23 @@ const fmtDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { w
 const fmtMonth = (m) => new Date(m.slice(0, 7) + "-15T12:00:00Z").toLocaleDateString("en-SG", { month: "long", year: "numeric", timeZone: "UTC" });
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const errBox = (m) => el("div", { class: "msg err" }, m);
-let ME = { level: 1, email: "" };
+let ME = { level: 1, email: "", name: "", squad: null };
 let tab = "checkin";
 let editing = null; // a saved check-in or plan opened with "Edit"
 
-startStaffPage("coach", (level, email) => { ME = { level, email: email.toLowerCase() }; render(); });
+startStaffPage("coach", async (level, email) => {
+  ME = { level, email: email.toLowerCase(), name: email.split("@")[0], squad: null };
+  // Name and usual group, set by management on Staff logins (roles.sql). Before that's run, carry on without.
+  const { data } = await sb.rpc("my_staff_profile");
+  if (data) { ME.name = data.name || ME.name; ME.squad = SQUADS.includes(data.default_squad) ? data.default_squad : null; }
+  render();
+});
 
 function render() {
   const btn = (k, label) => el("button", { "aria-pressed": String(tab === k), onclick: () => { tab = k; editing = null; render(); } }, label);
   const body = el("div", {}, el("div", { class: "card muted" }, "Loading…"));
   $("#app").replaceChildren(el("div", { class: "tabs" },
-    btn("checkin", "Check-in"), btn("month", "Month goal"), btn("list", "Recent"), btn("summaries", "Summaries"), btn("session", "Full plan (optional)")), body);
+    btn("checkin", "Check-in"), btn("month", "Month goal"), btn("list", "Recent"), btn("summaries", "Summaries"), btn("session", "Full plan")), body);
   const start = editing; editing = null;
   if (tab === "checkin") checkinForm(body, start);
   else if (tab === "session") sessionForm(body, start);
@@ -119,7 +156,10 @@ function labelsFor(kind) {
     : [["goal", "Goal"], ["measure_1", "Way we'll know 1"], ["measure_2", "Way we'll know 2"], ["measure_3", "Way we'll know 3"],
        ["wk1_theme", "Week 1 theme"], ["wk2_theme", "Week 2 theme"], ["wk3_theme", "Week 3 theme"], ["wk4_theme", "Week 4 theme (checkpoint)"]];
 }
-const lastSquad = () => { try { const v = localStorage.getItem("aegir.squad"); return SQUADS.includes(v) ? v : SQUADS[0]; } catch { return SQUADS[0]; } };
+// Forms start on the coach's usual group (set by management), or the group they used last. Any group can be picked.
+const lastSquad = () => { if (ME.squad) return ME.squad; try { const v = localStorage.getItem("aegir.squad"); return SQUADS.includes(v) ? v : SQUADS[0]; } catch { return SQUADS[0]; } };
+const whoLine = (what) => el("div", { class: "who-line" }, `${what} as ${ME.name}`,
+  ME.squad ? el("span", { class: "pill" }, "usual group: " + ME.squad) : null);
 const rememberSquad = (v) => { try { localStorage.setItem("aegir.squad", v); } catch {} };
 // An old record saved as plain "U12" keeps that option so it can still be edited.
 const squadSelect = (v) => { const list = v && !SQUADS.includes(v) ? [v, ...SQUADS] : SQUADS; const s = el("select", {}, list.map((x) => el("option", { value: x, selected: x === v }, squadLabel(x)))); s.addEventListener("change", () => rememberSquad(s.value)); return s; };
@@ -156,7 +196,7 @@ async function sessionForm(box, start) {
     blocks[k] = { min: el("input", { type: "number", min: 0, max: 180, value: s[k + "_min"] ?? def, oninput: sumUp }),
                   text: el("textarea", { rows: 2, placeholder: label + " plan" }, s[k] || "") };
   }
-  const info = el("div", { class: "muted" });
+  const info = el("div", { class: "info muted" });
   const msg = el("div");
   let goalRow = null;
 
@@ -211,7 +251,8 @@ async function sessionForm(box, start) {
   } }, "Check and tidy");
 
   box.replaceChildren(el("div", { class: "card" },
-    el("p", { class: "muted" }, "Optional. Use this when you want to write a whole session out, for example to share a new drill with the other coaches."),
+    el("h2", {}, "Full session plan"), whoLine("Planning"),
+    el("p", { class: "muted intro" }, "Optional. Use this when you want to write a whole session out, for example to share a new drill with the other coaches."),
     el("div", { class: "grid2" },
       el("div", {}, el("label", { class: "f" }, "Date"), date),
       el("div", {}, el("label", { class: "f" }, "Group"), squad),
@@ -260,12 +301,13 @@ async function monthForm(box, start) {
     }, () => monthForm(box, entry));
   } }, "Check and tidy");
   box.replaceChildren(el("div", { class: "card" },
-    el("p", { class: "muted" }, "Your plan for the month, set by the group's coaches together. Check-ins pick their theme from your 4 weeks, and the monthly summary looks back at these 3 ways you'll know."),
+    el("h2", {}, "Month goal"), whoLine("Writing"),
+    el("p", { class: "muted intro" }, "Your plan for the month, set by the group's coaches together. Check-ins pick their theme from your 4 weeks, and the monthly summary looks back at these 3 ways you'll know."),
     el("div", { class: "grid2" }, el("div", {}, el("label", { class: "f" }, "Month"), month), el("div", {}, el("label", { class: "f" }, "Group"), squad)),
     el("label", { class: "f" }, "Goal"), f.goal,
-    el("label", { class: "f" }, "3 ways we'll know"), f.measure_1, el("div", { style: "height:6px" }), f.measure_2, el("div", { style: "height:6px" }), f.measure_3,
+    el("label", { class: "f" }, "3 ways we'll know"), el("div", { class: "measures" }, f.measure_1, f.measure_2, f.measure_3),
     el("label", { class: "f" }, "Weekly themes"),
-    el("div", { class: "grid2" }, ...[1, 2, 3, 4].map((w) => el("div", {}, el("span", { class: "muted" }, `Week ${w}${w === 4 ? " (checkpoint)" : ""}`), f[`wk${w}_theme`]))),
+    el("div", { class: "weeks" }, ...[1, 2, 3, 4].map((w) => el("div", {}, el("span", { class: "muted" }, `Week ${w}${w === 4 ? " (checkpoint)" : ""}`), f[`wk${w}_theme`]))),
     el("div", { class: "actions" }, check), msg));
   if (!start) await load();
 }
@@ -281,7 +323,7 @@ async function checkinForm(box, start) {
   const paint = () => rateBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === rating)));
   const text = el("textarea", { rows: 4, placeholder: "What went well? Anything that worried you or needs work? (No player names needed.)" },
     s.raw && s.raw.text ? s.raw.text : [s.win, s.concern, s.notes].filter(Boolean).join("\n"));
-  const info = el("div", { class: "muted" });
+  const info = el("div", { class: "info muted" });
   const msg = el("div");
   let goal = null;
 
@@ -321,13 +363,15 @@ async function checkinForm(box, start) {
   } }, "Tidy and save");
 
   box.replaceChildren(el("div", { class: "card" },
-    el("p", { class: "muted" }, "Straight after the session. It takes about a minute."),
+    el("h2", {}, "Check-in"), whoLine("Checking in"),
+    el("p", { class: "muted intro" }, "Straight after the session. It takes about a minute."),
     el("div", { class: "grid2" },
       el("div", {}, el("label", { class: "f" }, "Date"), date),
       el("div", {}, el("label", { class: "f" }, "Group"), squad),
       el("div", {}, el("label", { class: "f" }, "Theme"), theme.sel, theme.other)),
     info,
-    el("label", { class: "f" }, "How did it go? (1 rough, 5 great)"), el("div", { class: "rating" }, ...rateBtns),
+    el("label", { class: "f" }, "How did it go?"), el("div", { class: "rating" }, ...rateBtns),
+    el("div", { class: "rating-ends" }, el("span", {}, "1 rough"), el("span", {}, "5 great")),
     el("label", { class: "f" }, "A few lines"), text,
     voiceRecorder(text),
     el("div", { class: "actions" }, check), msg));
@@ -380,10 +424,11 @@ function voiceRecorder(textarea) {
     status.textContent = "Added to the box above. Check it, then press Tidy and save.";
   }
   btn.addEventListener("click", () => (rec && rec.state === "recording" ? stop() : start()));
-  return el("div", {}, el("p", { class: "muted" }, tip), el("div", { class: "voice" }, btn, status), el("p", { class: "muted" }, privacy));
+  return el("div", {}, el("p", { class: "muted tip" }, tip), el("div", { class: "voice" }, btn, status), el("p", { class: "muted tip" }, privacy));
 }
 
 // ---- recent check-ins and plans -------------------------------------------------
+let recentGroup = null; // null = the coach's usual group if they have one, "" = all groups
 async function recent(box) {
   const today = sgToday(), from = addDays(today, -35), to = addDays(today, 14);
   const [{ data: cks, error: e1 }, { data: plans, error: e2 }] = await Promise.all([
@@ -391,28 +436,36 @@ async function recent(box) {
     sb.rpc("coach_session_plans", { p_from: from, p_to: to }),
   ]);
   if (e1 || e2) { box.replaceChildren(el("div", { class: "card" }, errBox("Could not load: " + (e1 || e2).message))); return; }
-  const rows = [...(cks || []).map((c) => ({ ...c, kind: "checkin" })), ...(plans || []).map((p) => ({ ...p, kind: "plan" }))]
+  const all = [...(cks || []).map((c) => ({ ...c, kind: "checkin" })), ...(plans || []).map((p) => ({ ...p, kind: "plan" }))]
     .sort((a, b) => b.session_date.localeCompare(a.session_date) || a.squad.localeCompare(b.squad));
-  if (!rows.length) { box.replaceChildren(el("div", { class: "card muted" }, "No check-ins in the last 5 weeks yet.")); return; }
-  box.replaceChildren(...rows.map((r) => {
-    const canEdit = r.mine || ME.level >= 2;
-    const by = `by ${r.coach_email.split("@")[0]}`;
-    if (r.kind === "checkin") return el("div", { class: "card plan" },
-      el("h3", {}, `${fmtDay(r.session_date)} · ${r.squad}${r.theme ? " · " + r.theme : ""}`),
-      el("div", { class: "muted" }, el("span", { class: "stars" }, `${r.rating}/5`), ` · check-in ${by}`),
-      r.win ? el("p", { class: "b" }, el("strong", {}, "Win: "), r.win) : null,
-      r.concern ? el("p", { class: "b" }, el("strong", {}, "Concern: "), r.concern) : null,
-      r.notes ? el("p", { class: "b" }, r.notes) : null,
-      r.mine ? el("div", { class: "actions" }, el("button", { onclick: () => { tab = "checkin"; editing = r; render(); } }, "Edit")) : null);
-    return el("div", { class: "card plan" },
-      el("h3", {}, `${fmtDay(r.session_date)} · ${r.squad}${r.theme ? " · " + r.theme : ""}`),
-      el("div", { class: "muted" }, `Full plan ${by}`),
-      el("p", {}, el("strong", {}, "Goal: "), r.goal),
-      el("details", {}, el("summary", {}, "Session blocks"),
-        ...BLOCKS.map(([k, label]) => el("p", { class: "b" }, el("strong", {}, `${label} (${r[k + "_min"]}): `), r[k] || "–"))),
-      r.reflection ? el("p", {}, el("strong", {}, "How it went: "), r.reflection) : null,
-      canEdit ? el("div", { class: "actions" }, el("button", { onclick: () => { tab = "session"; editing = r; render(); } }, "Edit plan")) : null);
-  }));
+  if (!all.length) { box.replaceChildren(el("div", { class: "card muted" }, "No check-ins in the last 5 weeks yet.")); return; }
+  const groups = [...SQUADS, ...new Set(all.map((r) => r.squad).filter((g) => !SQUADS.includes(g)))].filter((g) => all.some((r) => r.squad === g));
+  if (recentGroup === null) recentGroup = ME.squad && groups.includes(ME.squad) ? ME.squad : "";
+  const chip = (g, label) => el("button", { "aria-pressed": String(recentGroup === g), onclick: () => { recentGroup = g; recent(box); } }, label);
+  const rows = all.filter((r) => !recentGroup || r.squad === recentGroup);
+  const byName = (r) => r.mine ? "you" : (r.coach_name || r.coach_email.split("@")[0]);
+  box.replaceChildren(
+    el("div", { class: "filters" }, chip("", "All groups"), ...groups.map((g) => chip(g, squadLabel(g)))),
+    ...(rows.length ? rows.map((r) => {
+      const canEdit = r.mine || ME.level >= 2;
+      const meta = (kindLabel) => el("div", { class: "meta" }, el("span", { class: "pill" + (r.squad === ME.squad ? " acc" : "") }, squadLabel(r.squad)),
+        kindLabel, `by ${byName(r)}`);
+      if (r.kind === "checkin") return el("div", { class: "card plan" },
+        el("h3", {}, `${fmtDay(r.session_date)}${r.theme ? " · " + r.theme : ""}`),
+        meta(el("span", { class: "stars" }, `${r.rating}/5`)),
+        r.win ? el("p", { class: "b" }, el("strong", {}, "Win: "), r.win) : null,
+        r.concern ? el("p", { class: "b" }, el("strong", {}, "Concern: "), r.concern) : null,
+        r.notes ? el("p", { class: "b" }, r.notes) : null,
+        r.mine ? el("div", { class: "actions" }, el("button", { onclick: () => { tab = "checkin"; editing = r; render(); } }, "Edit")) : null);
+      return el("div", { class: "card plan" },
+        el("h3", {}, `${fmtDay(r.session_date)}${r.theme ? " · " + r.theme : ""}`),
+        meta("Full plan"),
+        el("p", { class: "b" }, el("strong", {}, "Goal: "), r.goal),
+        el("details", {}, el("summary", {}, "Session blocks"),
+          ...BLOCKS.map(([k, label]) => el("p", { class: "b" }, el("strong", {}, `${label} (${r[k + "_min"]}): `), r[k] || "–"))),
+        r.reflection ? el("p", {}, el("strong", {}, "How it went: "), r.reflection) : null,
+        canEdit ? el("div", { class: "actions" }, el("button", { onclick: () => { tab = "session"; editing = r; render(); } }, "Edit plan")) : null);
+    }) : [el("div", { class: "card muted" }, `No check-ins for ${squadLabel(recentGroup)} in the last 5 weeks.`)]));
 }
 
 // ---- monthly summaries for the coach's groups ------------------------------------

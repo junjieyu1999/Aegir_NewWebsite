@@ -2,7 +2,7 @@
 import Staff from "~/layouts/Staff.astro";
 import StaffNav from "~/components/StaffNav.astro";
 ---
-<Staff title="Name requests">
+<Staff title="Check-in requests">
 <style is:inline>
   .req { display: grid; gap: 10px; }
   .req h2 { font-size: 19px; margin: 0; }
@@ -19,17 +19,18 @@ import StaffNav from "~/components/StaffNav.astro";
   .small { font-size: 13px; }
   .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--ink2); margin-left: 6px; }
 </style>
-<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Name requests</h1></a><span class="who" id="who"></span></header>
+<header class="top"><a class="brand" href="/"><img src="/logo-96.png" alt="" /><h1>Check-in requests</h1></a><span class="who" id="who"></span></header>
 <main>
 <StaffNav current="requests" />
 <div id="app"><div class="card muted">Loading…</div></div>
 </main>
 <script is:inline>
-// Players who couldn't find their name at check-in (supabase/name_requests.sql). Level 2 only:
+// Requests from the check-in page (supabase/name_requests.sql): players who couldn't find their
+// name, and players whose birth year was refused. Level 2 only:
 // every function here refuses coaches. Adding or linking can also mark the player for that session.
 // SQUADS, OLD_U12 and squadLabel come from /attendance/common.js.
 const PLAYER_GROUPS = [...SQUADS.slice(0, 2), OLD_U12, ...SQUADS.slice(2)];
-const STATUS = { pending: "Waiting", added: "Added", linked: "Linked to a player", dismissed: "Dismissed" };
+const STATUS = { pending: "Waiting", added: "Added", linked: "Linked to a player", fixed: "Birth year fixed", dismissed: "Dismissed" };
 const fmtDay = (d) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "–";
 const fmtWhen = (iso) => new Date(iso).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Singapore" });
 let rows = [];
@@ -38,9 +39,9 @@ startStaffPage("manager", () => {
   $("#app").replaceChildren(
     el("div", { class: "card" }, el("div", { class: "filters" },
       el("label", {}, "Show", el("select", { id: "f", onchange: load },
-        el("option", { value: "pending" }, "Waiting to be added"), el("option", { value: "handled" }, "Already handled"), el("option", { value: "all" }, "Everything"))),
+        el("option", { value: "pending" }, "Waiting for you"), el("option", { value: "handled" }, "Already handled"), el("option", { value: "all" }, "Everything"))),
       el("p", { class: "muted", style: "margin:0;flex:1;min-width:220px" },
-        "Players send these from the check-in page when their name isn't on the list. Handled requests are deleted after 90 days."))),
+        "Players send these from the check-in page when their name isn't on the list, or their birth year doesn't work. Handled requests are deleted after 90 days."))),
     el("div", { id: "list" }));
   load();
 });
@@ -56,13 +57,14 @@ async function load() {
   }
   rows = data || [];
   if (!rows.length) {
-    list.replaceChildren(el("div", { class: "card muted" }, $("#f").value === "pending" ? "No one is waiting to be added." : "Nothing to show."));
+    list.replaceChildren(el("div", { class: "card muted" }, $("#f").value === "pending" ? "Nothing is waiting for you." : "Nothing to show."));
     return;
   }
   list.replaceChildren(...rows.map(card));
 }
 
 function card(r) {
+  if (r.kind === "birth_year") return fixCard(r);
   const box = el("div", { class: "card req" });
   const head = [
     el("h2", {}, r.name, r.status !== "pending" ? el("span", { class: "tag" }, STATUS[r.status] || r.status) : null),
@@ -70,7 +72,7 @@ function card(r) {
     r.note ? el("div", { class: "note" }, `"${r.note}"`) : null,
   ];
   if (r.status !== "pending") {
-    box.replaceChildren(...head, el("div", { class: "meta" },
+    box.replaceChildren(...head.filter(Boolean), el("div", { class: "meta" },
       (r.player_name ? `Player: ${r.player_name}. ` : "") + `${r.handled_by ? "By " + r.handled_by.split("@")[0] + ", " : ""}${r.handled_at ? fmtWhen(r.handled_at) : ""}`));
     return box;
   }
@@ -79,10 +81,46 @@ function card(r) {
     el("button", { class: "primary", onclick: () => addForm(r, box) }, "Add as new player"),
     matches.length ? el("button", { onclick: () => linkForm(r, box) }, "Already on the list") : null,
     el("button", { onclick: () => dismiss(r, box) }, "Dismiss"));
-  box.replaceChildren(...head,
+  box.replaceChildren(...[...head,
     matches.length ? el("div", { class: "matches" }, "Similar names already on the list:",
       el("ul", {}, ...matches.map(m => el("li", {}, `${m.name} (${m.squad ? squadLabel(m.squad) : "no group"}${m.birth_year ? ", born " + m.birth_year : ""})${m.active ? "" : " – archived"}`)))) : null,
-    actions, el("div", { class: "out" }));
+    actions, el("div", { class: "out" })].filter(Boolean));
+  return box;
+}
+
+// A player says the birth year on the list is wrong.
+function fixCard(r) {
+  const box = el("div", { class: "card req" });
+  const t = r.target;
+  const head = [
+    el("h2", {}, r.name, el("span", { class: "tag" }, r.status === "pending" ? "Birth year" : (STATUS[r.status] || r.status))),
+    el("div", { class: "meta" }, `Says they were born in ${r.birth_year}. On the list: ${t && t.birth_year != null ? (t.birth_year === 1234 ? "1234 (code)" : t.birth_year) : "no birth year"}${t && t.locked ? " (check-in locked after wrong tries)" : ""}.`),
+    el("div", { class: "meta" }, `${r.squad ? squadLabel(r.squad) + " · " : ""}session ${fmtDay(r.session_date)} · sent ${fmtWhen(r.created_at)}`),
+    r.note ? el("div", { class: "note" }, `"${r.note}"`) : null,
+  ].filter(Boolean);
+  if (r.status !== "pending" || !t) {
+    box.replaceChildren(...[...head, el("div", { class: "meta" },
+      !t ? "That player has been deleted." : `${r.handled_by ? "By " + r.handled_by.split("@")[0] + ", " : ""}${r.handled_at ? fmtWhen(r.handled_at) : ""}`),
+      r.status === "pending" ? el("div", { class: "actions" }, el("button", { onclick: () => dismiss(r, box) }, "Dismiss")) : null].filter(Boolean));
+    return box;
+  }
+  const year = el("input", { type: "number", min: 1990, max: 2035, value: r.birth_year });
+  const mark = markBox(r);
+  const msg = el("div");
+  const save = el("button", { class: "primary" }, "Change birth year");
+  save.addEventListener("click", async () => {
+    const y = Number(year.value);
+    if (!(y >= 1990 && y <= 2035)) { msg.replaceChildren(el("div", { class: "msg err" }, "Birth year must be between 1990 and 2035.")); return; }
+    save.disabled = true;
+    const { data, error } = await sb.rpc("admin_fix_birth_year", { p_id: r.id, p_birth_year: y, p_mark_present: mark.firstChild.checked });
+    save.disabled = false;
+    if (error) { msg.replaceChildren(el("div", { class: "msg err" }, error.message)); return; }
+    done(box, `${r.name}'s birth year is now ${y}${data?.marked ? ", marked for " + fmtDay(r.session_date) : ""}. They can check in with it now.`);
+  });
+  box.replaceChildren(...head,
+    el("div", { class: "form" }, el("label", {}, "Birth year to save", year), mark),
+    el("div", { class: "actions" }, save, el("button", { onclick: () => dismiss(r, box) }, "Dismiss")),
+    el("div", { class: "out" }), msg);
   return box;
 }
 
@@ -140,7 +178,7 @@ function linkForm(r, box) {
 
 async function dismiss(r, box) {
   const { error } = await sb.rpc("admin_dismiss_request", { p_id: r.id });
-  if (error) { box.querySelector(".out").replaceChildren(el("div", { class: "msg err" }, error.message)); return; }
+  if (error) { (box.querySelector(".out") || box).append(el("div", { class: "msg err" }, error.message)); return; }
   done(box, `${r.name}'s request dismissed.`);
 }
 </script>

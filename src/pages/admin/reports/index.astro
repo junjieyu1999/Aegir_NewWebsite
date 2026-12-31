@@ -110,6 +110,9 @@ async function show(body, month, squad) {
         el("button", { onclick: saveAs("final") }, "Save as final"))),
     el("div", { class: "card" },
       el("h2", {}, "Check-ins this month"),
+      (data.coaches || []).length
+        ? el("p", { class: "muted" }, "Coaches: " + data.coaches.map((c) => `${c.name}${c.usual ? "" : " (covering)"}, ${c.checkins} check-in${c.checkins === 1 ? "" : "s"}`).join(" · "))
+        : el("p", { class: "muted" }, "No usual coach set for this group. Set one on Staff logins."),
       checkins.length ? checkins.map((c) => el("div", { class: "ck" },
         el("strong", {}, `${fmtDay(c.date)} · week ${c.week}${c.theme ? " · " + c.theme : ""} · ${c.rating_1_to_5}/5`),
         c.win ? el("p", { class: "b" }, "Win: " + c.win) : null,

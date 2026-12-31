@@ -25,7 +25,7 @@ button, select, input { font: inherit; color: var(--ink); }
 button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
-input[type=text], input[type=email], input[type=time], input[type=search], input[type=date], input[type=month], input[type=number], textarea, select {
+input:not([type]), input[type=text], input[type=password], input[type=tel], input[type=url], input[type=email], input[type=time], input[type=search], input[type=date], input[type=month], input[type=number], textarea, select {
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
@@ -38,4 +38,10 @@ input[type=text], input[type=email], input[type=time], input[type=search], input
 .msg.ok { background: var(--good-bg); color: var(--good); }
 
 textarea { font: inherit; color: var(--ink); width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--ink2); opacity: 1; }
 label.f { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 14px; }
+
+/* Change-password form */
+.pwcard { max-width: 460px; }
+label.pwf { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; margin: 10px 0; }
+label.pwf input { width: 100%; font-weight: 400; }

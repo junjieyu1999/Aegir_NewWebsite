@@ -36,9 +36,9 @@ const token = new URLSearchParams(location.search).get("t");
 const app = $("#app");
 let players = [];
 
-function notice(text, isErr = true) {
+function notice(text, isErr = true, extra = null) {
   app.replaceChildren(el("div", { class: "card" }, el("div", { class: "msg" + (isErr ? " err" : "") }, text),
-    el("button", { onclick: load }, "Try again")));
+    el("div", { class: "row" }, el("button", { onclick: load }, "Try again"), extra)));
 }
 
 async function load() {
@@ -74,9 +74,10 @@ function draw(filter) {
   if (!missing) { missing = el("div", { id: "missing" }); app.append(missing); }
   const none = f && !shown.length;
   missing.className = "missing" + (none ? " card big" : "");
-  missing.replaceChildren(
+  // replaceChildren() would print a null as the text "null", so leave the hint out instead.
+  missing.replaceChildren(...[
     none ? el("p", {}, `No name matches "${filter.trim()}". Try your first name only, or:`) : null,
-    el("button", { class: none ? "primary" : "", onclick: () => askToBeAdded(none ? filter.trim() : "") }, "Can't find your name?"));
+    el("button", { class: none ? "primary" : "", onclick: () => askToBeAdded(none ? filter.trim() : "") }, "Can't find your name?")].filter(Boolean));
 }
 
 // A player who isn't on the list sends their details. They wait in a list for management to add,
@@ -120,6 +121,41 @@ function askToBeAdded(typed) {
   (typed ? year : name).focus();
 }
 
+// A player whose birth year is refused says which year is right. Management checks and corrects it,
+// which also unlocks check-in (supabase/name_requests.sql).
+function askBirthYearFix(p) {
+  const shown = Date.now();
+  const year = el("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "4", autocomplete: "off", placeholder: "e.g. 2012" });
+  const note = el("textarea", { maxlength: "200", placeholder: "Optional" });
+  const trap = el("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
+  const err = el("div");
+  const send = el("button", { class: "primary" }, "Send");
+  const fail = (text) => { err.replaceChildren(el("div", { class: "msg err" }, text)); send.disabled = false; };
+  const ov = el("div", { class: "overlay" }, el("div", { class: "dialog form" },
+    el("h2", {}, "Birth year not working?"),
+    el("p", { class: "muted" }, `Tell us the right birth year for ${p.name}. The club will check it and fix the list. Tell your coach you're here too.`),
+    el("label", {}, "Your real birth year", year),
+    el("label", {}, "Anything else?", note),
+    el("div", { class: "hp", "aria-hidden": "true" }, trap),
+    err,
+    el("div", { class: "row" }, el("button", { onclick: () => ov.remove() }, "Cancel"), send)));
+  send.addEventListener("click", async () => {
+    if (!/^\d{4}$/.test(year.value)) { fail("Type your birth year as 4 digits, like 2012."); year.focus(); return; }
+    send.disabled = true;
+    const r = await sendRequest({ kind: "birth_year", token, player_id: p.id, birth_year: year.value, note: note.value, website: trap.value, t: shown });
+    if (!r.ok) { fail(r.message || "Could not send. Please tell your coach."); return; }
+    ov.remove();
+    const first = p.name.split(" ")[0];
+    const box = el("div", { class: "success" }, el("div", { class: "tick" }, "✓"),
+      r.already ? `Thanks ${first}, we already have this` : `Thanks ${first}, we'll fix it`,
+      el("div", { style: "font-size:20px;font-weight:600;margin-top:14px" }, "Tell your coach you're here."));
+    document.body.append(box);
+    setTimeout(async () => { box.remove(); await load(); }, 3500);
+  });
+  document.body.append(ov);
+  year.focus();
+}
+
 // Sends through the website (which also emails management). If the website can't be reached,
 // saves straight to the database so the request isn't lost; only the email is skipped then.
 async function sendRequest(body) {
@@ -128,8 +164,11 @@ async function sendRequest(body) {
       headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (res.status !== 404 && res.status < 500) return await res.json();
   } catch { /* fall through */ }
-  const { data, error } = await sb.rpc("request_missing_name", { p_token: body.token, p_name: body.name,
-    p_birth_year: Number(body.birth_year), p_squad: body.squad || null, p_note: body.note || null });
+  const { data, error } = body.kind === "birth_year"
+    ? await sb.rpc("request_birth_year_fix", { p_token: body.token, p_player_id: body.player_id,
+        p_birth_year: Number(body.birth_year), p_note: body.note || null })
+    : await sb.rpc("request_missing_name", { p_token: body.token, p_name: body.name,
+        p_birth_year: Number(body.birth_year), p_squad: body.squad || null, p_note: body.note || null });
   if (error || !data) return { ok: false, message: "Could not send. Check your connection, or tell your coach." };
   return data;
 }
@@ -148,7 +187,11 @@ function confirmPlayer(p) {
     if (!/^\d{4}$/.test(year.value)) { err.replaceChildren(el("div", { class: "msg err" }, "Type 4 digits, like 2012.")); return; }
     yes.disabled = true;
     const r = await submit(p, Number(year.value));
-    if (r === "wrong") { yes.disabled = false; year.value = ""; year.focus(); err.replaceChildren(el("div", { class: "msg err" }, lastMessage)); }
+    if (r === "wrong") {
+      yes.disabled = false; year.value = ""; year.focus();
+      err.replaceChildren(el("div", { class: "msg err" }, lastMessage),
+        el("button", { type: "button", onclick: () => { ov.remove(); askBirthYearFix(p); } }, "My birth year is right, tell the club"));
+    }
     else ov.remove();
   };
   yes.addEventListener("click", go);
@@ -163,7 +206,8 @@ async function submit(p, birthYear) {
   const { data, error } = await sb.rpc("check_in", { p_token: token, p_player_id: p.id, p_birth_year: birthYear });
   if (error || !data) { notice("Could not check in. Check your connection and try again."); return "done"; }
   if (!data.ok && data.wrong) { lastMessage = data.message; return "wrong"; }
-  if (!data.ok) { notice(data.message); return "done"; }
+  // Refused for another reason, for example locked after wrong tries: the player can still ask the club to check.
+  if (!data.ok) { notice(data.message, true, el("button", { onclick: () => askBirthYearFix(p) }, "My birth year is wrong on the list")); return "done"; }
   const first = data.name.split(" ")[0];
   const box = el("div", { class: "success" }, el("div", { class: "tick" }, "✓"),
     data.already ? `${first}, you were already in` : `Hi ${first}, you're in${data.status === "late" ? " (late)" : ""}`);
