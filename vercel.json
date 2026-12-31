@@ -10,6 +10,9 @@
     { "source": "/privacy-policy", "destination": "/privacy/", "permanent": true },
     { "source": "/privacy-policy/", "destination": "/privacy/", "permanent": true },
     { "source": "/cart", "destination": "/free-trial/", "permanent": true },
-    { "source": "/cart/", "destination": "/free-trial/", "permanent": true }
+    { "source": "/cart/", "destination": "/free-trial/", "permanent": true },
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/home/", "destination": "/", "permanent": true },
+    { "source": "/sitemap.xml", "destination": "/sitemap-index.xml", "permanent": true }
   ]
 }
