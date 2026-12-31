@@ -88,7 +88,9 @@ export const POST: APIRoute = async ({ request }) => {
       return json(400, { error: "Could not make the login: " + createErr.message });
     }
   }
-  const { error: staffErr } = await admin.from("staff").upsert({ email, level: newLevel }, { onConflict: "email" });
+  // The level is set as the signed-in manager through admin_set_staff() (roles.sql), not by writing the
+  // staff table with the service key: newer Supabase projects don't give the service key table access.
+  const { error: staffErr } = await asCaller.rpc("admin_set_staff", { p_email: email, p_level: newLevel });
   if (staffErr) {
     console.error("staff: staff upsert failed:", staffErr.message);
     return json(500, { error: "The login was made, but giving it a level failed: " + staffErr.message });
